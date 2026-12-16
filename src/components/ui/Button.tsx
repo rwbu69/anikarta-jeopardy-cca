@@ -76,7 +76,7 @@ export const Button: React.FC<ButtonProps> = ({
       ) : (
         <>
           {icon && iconPosition === 'left' && icon}
-          {children && <span>{children}</span>}
+          {children}
           {icon && iconPosition === 'right' && icon}
         </>
       )}

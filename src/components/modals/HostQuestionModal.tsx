@@ -1,151 +1,65 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { Button } from '../ui';
-import { 
-  Play, 
-  Pause, 
-  Clock, 
-  RotateCcw, 
-  X, 
-  Undo2, 
-  Bell, 
-  Volume2, 
-  VolumeX 
+import {
+  X,
+  Undo2,
+  CheckCircle2,
+  XCircle,
+  Eye
 } from 'lucide-react';
-import { sound } from '../../lib/soundEngine';
 import { Mascot } from '../common/Mascot';
+import { ConfirmationDialog } from './ConfirmationDialog';
+import { QuestionAudioPanel } from './QuestionAudioPanel';
 
 export const HostQuestionModal: React.FC = () => {
-  const { 
+  const {
     settings,
-    activeQuestion, 
-    revealAnswer, 
-    closeQuestion, 
-    teams, 
-    awardPoints, 
+    activeQuestion,
+    stageReaction,
+    revealAnswer,
+    markAnswerCorrect,
+    markAnswerWrong,
+    closeQuestion,
+    teams,
     undoLastScore,
     scoreHistory,
-    timerRemaining, 
-    isTimerRunning, 
-    startTimer, 
-    pauseTimer, 
-    resetTimer, 
-    tickTimer,
-    buzzerLockedTeamName, 
-    resetBuzzer 
+    timerRemaining,
+    isTimerRunning,
+    startTimer,
+    pauseTimer,
+    resetTimer,
   } = useGameStore();
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [currentTime, setCurrentTime] = useState<number>(0);
-  const [duration, setDuration] = useState<number>(0);
-  const [isMuted, setIsMuted] = useState<boolean>(sound.getMuted());
+  const [manualTeamId, setManualTeamId] = useState<string>('');
+  const [pendingScoreAction, setPendingScoreAction] = useState<{ type: 'correct' | 'wrong'; teamId: string; teamName: string } | null>(null);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [confirmSkip, setConfirmSkip] = useState(false);
+  const [pendingUndoEntryId, setPendingUndoEntryId] = useState<string | null>(null);
 
-  // Handle timer tick interval
+  const selectedTeamId = teams.some(t => t.id === manualTeamId) ? manualTeamId : '';
+  const currentQuestionScore = scoreHistory[0]?.questionId === activeQuestion?.question.id
+    ? scoreHistory[0]
+    : null;
+
+  // Escape closes the active question; Space is handled by the audio panel.
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval> | null = null;
-    if (isTimerRunning) {
-      interval = setInterval(() => {
-        tickTimer();
-      }, 1000);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isTimerRunning, tickTimer]);
-
-  // Handle audio playback & snippet trimming
-  useEffect(() => {
-    if (!activeQuestion) {
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
-      setIsPlaying(false);
-      setCurrentTime(0);
-      return;
-    }
-
-    if (audioRef.current) {
-      const audio = audioRef.current;
-      audio.pause();
-      audio.currentTime = activeQuestion.question.snippetStart || 0;
-      setIsPlaying(false);
-      setCurrentTime(audio.currentTime);
-    }
-  }, [activeQuestion]);
-
-  // Global Keyboard listener: Space to toggle audio, Escape to close
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!activeQuestion) return;
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-
-      if (e.code === 'Space') {
-        e.preventDefault();
-        toggleAudio();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        closeQuestion(false);
-      }
+    if (!activeQuestion) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const tag = (event.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setConfirmClose(true);
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeQuestion, isPlaying]);
+  }, [activeQuestion]);
 
   if (!activeQuestion) return null;
 
   const { question, categoryName, isRevealed } = activeQuestion;
-
-  const toggleAudio = () => {
-    if (!audioRef.current) return;
-    if (isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    } else {
-      audioRef.current.play().then(() => setIsPlaying(true)).catch(err => {
-        console.warn('Playback error:', err);
-      });
-    }
-  };
-
-  const handleTimeUpdate = () => {
-    if (!audioRef.current) return;
-    const curr = audioRef.current.currentTime;
-    setCurrentTime(curr);
-
-    // Handle snippet end
-    if (question.snippetDuration && question.snippetStart !== undefined) {
-      const snippetEnd = question.snippetStart + question.snippetDuration;
-      if (curr >= snippetEnd) {
-        audioRef.current.pause();
-        audioRef.current.currentTime = question.snippetStart;
-        setIsPlaying(false);
-      }
-    }
-  };
-
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newTime = parseFloat(e.target.value);
-    setCurrentTime(newTime);
-    if (audioRef.current) {
-      audioRef.current.currentTime = newTime;
-    }
-  };
-
-  const formatSeconds = (sec: number) => {
-    if (isNaN(sec)) return '0:00';
-    const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
-    return `${m}:${s < 10 ? '0' : ''}${s}`;
-  };
-
-  const toggleMute = () => {
-    const next = !isMuted;
-    setIsMuted(next);
-    sound.setMuted(next);
-  };
 
   return (
     <div className="modal-overlay">
@@ -156,7 +70,7 @@ export const HostQuestionModal: React.FC = () => {
           isIconOnly
           size="sm"
           className="vn-modal-close-btn"
-          onClick={() => closeQuestion(false)}
+          onClick={() => setConfirmClose(true)}
           title="Tutup (Batal / Salah Klik)"
           aria-label="Tutup"
           icon={<X size={16} />}
@@ -169,259 +83,239 @@ export const HostQuestionModal: React.FC = () => {
           <span style={{ color: 'var(--color-accent-rose)', fontWeight: 800 }}>{question.points} PTS</span>
         </div>
 
-        {/* Audio Player Capsule Bar */}
-        <div className="media-controller">
-          <audio
-            ref={audioRef}
-            src={question.audio}
-            onTimeUpdate={handleTimeUpdate}
-            onLoadedMetadata={() => {
-              if (audioRef.current) setDuration(audioRef.current.duration);
-            }}
-            onEnded={() => setIsPlaying(false)}
-          />
+        <QuestionAudioPanel
+          activeQuestion={activeQuestion}
+          timerRemaining={timerRemaining}
+          isTimerRunning={isTimerRunning}
+          startTimer={startTimer}
+          pauseTimer={pauseTimer}
+          resetTimer={resetTimer}
+        />
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Button
-                variant={isPlaying ? 'primary' : 'secondary'}
-                size="sm"
-                onClick={toggleAudio}
-                title="Putar / Jeda Audio (Spasi)"
-                style={{ minWidth: '95px', borderRadius: '999px' }}
-              >
-                {isPlaying ? <Pause size={16} /> : <Play size={16} />}
-                <span>{isPlaying ? 'Jeda' : 'Putar'}</span>
-              </Button>
-
-              <Button
-                variant="secondary"
-                isIconOnly
-                size="sm"
-                onClick={toggleMute}
-                title={isMuted ? 'Buka Suara SFX' : 'Bisukan Suara SFX'}
-                aria-label={isMuted ? 'Buka Suara SFX' : 'Bisukan Suara SFX'}
-              >
-                {isMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-              </Button>
-            </div>
-
-            {/* Egg-Shaped Cute Timer Controls */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <div className={`timer-pill ${timerRemaining <= 5 && timerRemaining > 0 ? 'urgent' : ''}`}>
-                <Clock size={15} />
-                <span>{timerRemaining}s</span>
+        {/* Answer Preview (Operator-only until revealed) */}
+        <div
+          className="revealed-answer-box"
+          title={isRevealed ? 'Sudah tampil di Stage' : 'Cuma tampil di operator sampai di-reveal ke Stage'}
+          style={{
+            marginBottom: '16px',
+            borderStyle: isRevealed ? 'solid' : 'dashed'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+            <div>
+              <div style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#1B6342', marginBottom: '4px' }}>
+                {isRevealed ? 'Revealed on Stage' : 'Answer'}
               </div>
-
-              <Button
-                variant="secondary"
-                isIconOnly
-                size="sm"
-                onClick={isTimerRunning ? pauseTimer : startTimer}
-                title={isTimerRunning ? 'Jeda Waktu' : 'Mulai Waktu'}
-                aria-label={isTimerRunning ? 'Jeda Waktu' : 'Mulai Waktu'}
-              >
-                {isTimerRunning ? <Pause size={13} /> : <Play size={13} />}
-              </Button>
-
-              <Button
-                variant="secondary"
-                isIconOnly
-                size="sm"
-                onClick={() => resetTimer()}
-                title="Ulangi Waktu"
-                aria-label="Ulangi Waktu"
-              >
-                <RotateCcw size={13} />
-              </Button>
+              <div className="revealed-title">{question.title}</div>
+              <div className="revealed-artist">{question.artist}</div>
+              {question.trivia && (
+                <p style={{ marginTop: '6px', fontSize: '0.86rem', color: '#2F7C58', fontStyle: 'italic' }}>
+                  {question.trivia}
+                </p>
+              )}
             </div>
-          </div>
 
-          {/* Timeline Scrubber */}
-          <input
-            type="range"
-            className="progress-slider"
-            min={0}
-            max={duration || 100}
-            step={0.1}
-            value={currentTime}
-            onChange={handleSeek}
-          />
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-sub)', marginTop: '4px' }}>
-            <span className="font-mono">{formatSeconds(currentTime)}</span>
-            <span className="font-mono">{formatSeconds(duration)}</span>
+            {settings.showMascotModal !== false && (
+              <Mascot variant="compact" size={78} />
+            )}
           </div>
-
-          {/* Playing Audio Visualizer */}
-          {isPlaying && (
-            <div className="audio-visualizer">
-              {Array.from({ length: 16 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="vis-bar"
-                  style={{
-                    height: `${Math.max(10, Math.sin((currentTime * 4) + i) * 32 + 16)}px`,
-                    opacity: 0.85
-                  }}
-                />
-              ))}
-            </div>
-          )}
         </div>
 
-        {/* Buzzer Alert Banner */}
-        {buzzerLockedTeamName && (
-          <div 
-            style={{ 
-              background: '#FFF0F2', 
-              border: '2px solid var(--color-danger)', 
-              borderRadius: 'var(--border-radius-sm)', 
-              padding: '12px 18px', 
-              marginBottom: '18px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Bell size={18} color="var(--color-danger)" />
-              <strong style={{ color: 'var(--color-danger)', fontSize: '1rem' }}>
-                BEL: {buzzerLockedTeamName.toUpperCase()} MENEBAK!
-              </strong>
+        {/* Stage Feedback Status (if triggered) */}
+        {stageReaction && (
+          <div style={{ textAlign: 'center' }}>
+            <div className={`stage-reaction-banner ${stageReaction.type}`} style={{ fontSize: '0.9rem', padding: '6px 14px' }}>
+              {stageReaction.type === 'correct' ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
+              <span>
+                {stageReaction.type === 'correct'
+                  ? `Stage: BENAR (${stageReaction.teamName} +${stageReaction.points})`
+                  : `Stage: SALAH${stageReaction.teamName ? ` (${stageReaction.teamName})` : ''}`}
+              </span>
             </div>
-            <Button 
-              variant="danger" 
-              size="sm" 
-              style={{ borderRadius: '999px' }} 
-              onClick={resetBuzzer}
-            >
-              Reset Bel
-            </Button>
           </div>
         )}
 
-        {/* ========================================================
-            PROGRESSIVE DISCLOSURE: 
-            PHASE 1: LISTENING & GUESSING (when !isRevealed)
-            PHASE 2: ANSWER REVEALED & SCORING (when isRevealed)
-           ======================================================== */}
-        
+        {/* Interactive Operator Controls */}
         {!isRevealed ? (
-          /* PHASE 1: LISTENING */
           <div>
-            {settings.showMascotModal !== false && (
-              <div className="dialogue-textbox" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '18px', padding: '18px 22px', marginBottom: '16px' }}>
-                <Mascot 
-                  variant="companion" 
-                  size={105}
-                  speechBubble="Dengarkan lagu yang diputar, lalu tentukan tim yang berhasil menebak dengan tepat."
-                />
-              </div>
-            )}
-
-            {/* Primary Action Button: Buka Jawaban */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '16px' }}>
-              <Button 
-                variant="rose" 
-                size="lg" 
-                fullWidth 
-                style={{ borderRadius: '999px' }} 
-                onClick={revealAnswer}
-              >
-                <span>Buka Jawaban Lagu</span>
-              </Button>
-
-              <div style={{ textAlign: 'center' }}>
-                <button 
-                  type="button"
-                  style={{ background: 'none', border: 'none', color: 'var(--text-sub)', fontSize: '0.85rem', cursor: 'pointer', textDecoration: 'underline' }}
-                  onClick={() => closeQuestion(true)}
-                >
-                  Lewati Soal Tanpa Poin
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : (
-          /* PHASE 2: ANSWER REVEALED & SCORING */
-          <div>
-            <div className="revealed-answer-box">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div>
-                  <div style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#1B6342', marginBottom: '4px' }}>
-                    Jawaban Benar:
-                  </div>
-                  <div className="revealed-title">{question.title}</div>
-                  <div className="revealed-artist">{question.artist}</div>
-                  {question.trivia && (
-                    <p style={{ marginTop: '6px', fontSize: '0.88rem', color: '#2F7C58', fontStyle: 'italic' }}>
-                      Catatan: {question.trivia}
-                    </p>
-                  )}
-                </div>
-
-                {settings.showMascotModal !== false && (
-                  <Mascot variant="compact" size={85} />
-                )}
-              </div>
-            </div>
-
-            {/* Award Points Section */}
-            <div style={{ marginTop: '18px' }}>
-              <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-sub)', marginBottom: '10px' }}>
-                Pilih Tim Pemenang ({question.points} Poin):
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
-                {teams.map(t => (
+            <div
+              title="Pilih tim yang menjawab"
+              style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '12px' }}
+            >
+              <span style={{ width: '100%', color: 'var(--text-sub)', fontSize: '0.82rem', fontWeight: 600 }}>
+                {selectedTeamId
+                  ? `Tim dipilih: ${teams.find(team => team.id === selectedTeamId)?.name}. Klik lagi atau batalkan pilihan untuk mengganti.`
+                  : 'Pilih tim yang menjawab sebelum memberi penilaian.'}
+              </span>
+              {teams.map(t => {
+                const isSelected = selectedTeamId === t.id;
+                return (
                   <Button
                     key={t.id}
-                    variant="secondary"
+                    variant={isSelected ? 'primary' : 'secondary'}
+                    size="sm"
                     style={{
-                      borderLeft: `5px solid ${t.color}`,
-                      justifyContent: 'center',
-                      padding: '12px 16px',
-                      borderRadius: 'var(--border-radius-sm)',
+                      borderLeft: `4px solid ${t.color}`,
                       fontWeight: 700
                     }}
-                    onClick={() => {
-                      awardPoints(t.id, question.points);
-                      closeQuestion(true);
-                    }}
+                    aria-pressed={isSelected}
+                    onClick={() => setManualTeamId(current => current === t.id ? '' : t.id)}
                   >
                     {t.name}
                   </Button>
-                ))}
-              </div>
-
-              {/* Bottom Actions */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--color-divider)' }}>
-                {scoreHistory.length > 0 ? (
-                  <Button 
-                    variant="secondary" 
-                    size="sm" 
-                    style={{ borderRadius: '999px' }} 
-                    onClick={undoLastScore} 
-                    title="Batalkan pemberian poin terakhir"
-                  >
-                    <Undo2 size={13} />
-                    <span>Undo Skor</span>
-                  </Button>
-                ) : <div />}
-
-                <Button 
-                  variant="secondary" 
-                  size="sm" 
-                  style={{ borderRadius: '999px', padding: '8px 18px' }} 
-                  onClick={() => closeQuestion(true)}
-                >
-                  Lewati Tanpa Poin
+                );
+              })}
+              {selectedTeamId && (
+                <Button variant="ghost" size="sm" onClick={() => setManualTeamId('')}>
+                  Batal Pilih Tim
                 </Button>
-              </div>
+              )}
             </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '12px' }}>
+              <Button
+                variant="success"
+                size="lg"
+                disabled={!selectedTeamId}
+                onClick={() => {
+                  const team = teams.find(t => t.id === selectedTeamId);
+                  if (team) setPendingScoreAction({ type: 'correct', teamId: team.id, teamName: team.name });
+                }}
+                title="Tandai benar, tambah poin, dan tampilkan jawaban di Stage"
+              >
+                <CheckCircle2 size={18} />
+                <span>Benar (+{question.points})</span>
+              </Button>
+
+              <Button
+                variant="danger"
+                size="lg"
+                disabled={!selectedTeamId}
+                onClick={() => {
+                  const team = teams.find(t => t.id === selectedTeamId);
+                  if (team) setPendingScoreAction({ type: 'wrong', teamId: team.id, teamName: team.name });
+                }}
+                title={settings.penaltyOnWrong ? 'Tandai salah, kurangi poin, dan reset bel' : 'Tandai salah dan reset bel'}
+              >
+                <XCircle size={18} />
+                <span>
+                  {settings.penaltyOnWrong ? `Salah (-${question.points})` : 'Salah'}
+                </span>
+              </Button>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '10px', borderTop: '1px solid var(--color-divider)' }}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setManualTeamId('');
+                  revealAnswer();
+                }}
+                title="Buka jawaban di Stage tanpa memberi poin"
+              >
+                <Eye size={14} />
+                <span>Reveal</span>
+              </Button>
+
+              <button
+                type="button"
+                title="Tutup soal dan tandai sudah dimainkan tanpa poin"
+                style={{ background: 'none', border: 'none', color: 'var(--text-sub)', fontSize: '0.85rem', cursor: 'pointer', textDecoration: 'underline' }}
+                onClick={() => setConfirmSkip(true)}
+              >
+                Skip
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', paddingTop: '10px', borderTop: '1px solid var(--color-divider)', flexWrap: 'wrap' }}>
+            {currentQuestionScore ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setPendingUndoEntryId(currentQuestionScore.id)}
+                title="Batalkan penilaian soal ini dan buka kembali pemilihan tim"
+              >
+                <Undo2 size={13} />
+                <span>Undo & Koreksi</span>
+              </Button>
+            ) : <div />}
+
+            <Button
+              variant="rose"
+              size="md"
+              style={{ padding: '10px 24px' }}
+              onClick={() => setConfirmSkip(true)}
+            >
+              Done
+            </Button>
           </div>
         )}
       </div>
+      <ConfirmationDialog
+        open={!!pendingScoreAction}
+        title={pendingScoreAction?.type === 'correct' ? 'Konfirmasi jawaban benar?' : 'Konfirmasi jawaban salah?'}
+        description={
+          pendingScoreAction
+            ? pendingScoreAction.type === 'correct'
+              ? `${pendingScoreAction.teamName} akan mendapat +${question.points} poin. Jawaban juga akan ditampilkan di Stage.`
+              : settings.penaltyOnWrong
+                ? `${pendingScoreAction.teamName} akan dikurangi ${question.points} poin.`
+                : `${pendingScoreAction.teamName} tidak akan mendapat atau kehilangan poin.`
+            : ''
+        }
+        confirmLabel={pendingScoreAction?.type === 'correct' ? 'Konfirmasi Benar' : 'Konfirmasi Salah'}
+        onCancel={() => setPendingScoreAction(null)}
+        onConfirm={() => {
+          if (!pendingScoreAction) return;
+          if (pendingScoreAction.type === 'correct') {
+            markAnswerCorrect(pendingScoreAction.teamId, question.points);
+          } else {
+            markAnswerWrong(pendingScoreAction.teamId, question.points);
+          }
+          setManualTeamId('');
+          setPendingScoreAction(null);
+        }}
+      />
+      <ConfirmationDialog
+        open={pendingUndoEntryId !== null}
+        title="Koreksi penilaian?"
+        description={
+          currentQuestionScore
+            ? `Skor ${currentQuestionScore.teamName} akan dikembalikan sebesar ${Math.abs(currentQuestionScore.delta)} poin dan jawaban kembali disembunyikan dari Stage.`
+            : 'Penilaian terakhir untuk soal ini tidak lagi tersedia.'
+        }
+        confirmLabel="Undo & Koreksi"
+        onCancel={() => setPendingUndoEntryId(null)}
+        onConfirm={() => {
+          if (pendingUndoEntryId) undoLastScore(pendingUndoEntryId);
+          setManualTeamId('');
+          setPendingUndoEntryId(null);
+        }}
+      />
+      <ConfirmationDialog
+        open={confirmSkip}
+        title="Selesaikan soal ini?"
+        description="Soal akan ditandai selesai. Poin tidak akan ditambahkan atau dikurangi."
+        confirmLabel="Selesaikan"
+        onCancel={() => setConfirmSkip(false)}
+        onConfirm={() => {
+          setConfirmSkip(false);
+          closeQuestion(true);
+        }}
+      />
+      <ConfirmationDialog
+        open={confirmClose}
+        title="Tutup soal?"
+        description="Soal akan ditutup sebagai belum dimainkan. Skor tidak akan berubah."
+        confirmLabel="Tutup Soal"
+        onCancel={() => setConfirmClose(false)}
+        onConfirm={() => {
+          setConfirmClose(false);
+          closeQuestion(false);
+        }}
+      />
     </div>
   );
 };

@@ -166,31 +166,6 @@ class SoundEngine {
     });
   }
 
-  // 3. Buzzer Lockout Hit
-  public playBuzzer() {
-    if (!this.isEnabled) return;
-    const ctx = this.getContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const masterGain = this.volume;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = this.profile === 'minimal' ? 'sine' : 'square';
-    osc.frequency.setValueAtTime(this.profile === 'gameshow' ? 480 : 380, now);
-    osc.frequency.setValueAtTime(this.profile === 'gameshow' ? 560 : 440, now + 0.08);
-
-    gain.gain.setValueAtTime(0.24 * masterGain, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.35);
-  }
-
   // 4. Timer Tick
   public playTick() {
     if (!this.isEnabled) return;

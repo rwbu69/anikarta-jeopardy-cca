@@ -12,7 +12,11 @@ const COLUMN_ACCENTS = [
   '#9E7EE2'  // Lavender
 ];
 
-export const BoardGrid: React.FC = () => {
+interface BoardGridProps {
+  readOnly?: boolean;
+}
+
+export const BoardGrid: React.FC<BoardGridProps> = ({ readOnly = false }) => {
   const { categories, playedCellIds, openQuestion } = useGameStore();
 
   const activeCategories = categories.filter(c => c.questions.length > 0);
@@ -72,11 +76,11 @@ export const BoardGrid: React.FC = () => {
                 type="button"
                 className={`point-tile tier-${q.points} ${isPlayed ? 'played' : ''}`}
                 onClick={() => {
-                  if (!isPlayed) {
+                  if (!readOnly && !isPlayed) {
                     openQuestion(q, cat.category);
                   }
                 }}
-                disabled={isPlayed}
+                disabled={readOnly || isPlayed}
                 title={`${cat.category} - ${q.points} Poin`}
               >
                 {!isPlayed && q.points}

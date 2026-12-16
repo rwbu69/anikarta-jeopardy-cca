@@ -57,7 +57,7 @@ export const SetupModal: React.FC = () => {
             <Mascot 
               variant="companion" 
               size={110} 
-              speechBubble="Selamat datang di Kuis Musik Anime. Tentukan konfigurasi tim untuk memulai permainan." 
+              speechBubble={settings.mascotSetupText || 'Selamat datang di Kuis Musik Anime. Tentukan konfigurasi tim untuk memulai permainan.'}
             />
           </div>
         ) : (
@@ -150,7 +150,7 @@ export const SetupModal: React.FC = () => {
                           boxShadow: isSelected ? '0 0 0 2.5px var(--color-accent-rose)' : '0 1px 4px rgba(66, 50, 41, 0.15)',
                           cursor: 'pointer',
                           transform: isSelected ? 'scale(1.2)' : 'scale(1)',
-                          transition: 'all 0.15s ease'
+                          transition: 'transform 0.15s ease, box-shadow 0.15s ease'
                         }}
                         onClick={() => updateTeamColor(idx, color)}
                         aria-label={`Pilih warna ${color}`}

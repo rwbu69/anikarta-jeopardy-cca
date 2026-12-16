@@ -1,126 +1,98 @@
-# CCA ANIKARTA - Anime Song Jeopardy
+# Anikarta Jeopardy — Anime Song Quiz
 
-Aplikasi kuis tebak lagu anime dan musik interaktif berbasis web dengan format permainan ala **Jeopardy**, dirancang khusus untuk panggung acara anime festival, kuis komunitas, dan hiburan panggung berkelas.
+Aplikasi kuis musik berbasis web dengan Jeopardy-style board. **Operator** mengelola pertanyaan dan skor, sementara **Stage** dapat dibuka di tab atau window terpisah untuk proyektor. Ada juga **Audience Quiz** dan **Admin panel** untuk mengelola konten serta pengaturan.
 
-Aplikasi ini dibangun menggunakan arsitektur modern berbasis **Vite + React 19 + TypeScript + Zustand** dengan bahasa desain **"Cozy Pastel Pop"** yang imut, manis, berimbang visual, dan bebas clutter.
+Built with React 19, TypeScript, Vite 8, and Zustand.
 
----
+## Features
 
-## Maskot Resmi Anikarta
+- **Operator**: question board, team setup, timer, scorekeeping, serta kontrol reveal dan penilaian. Scoring dilakukan manual dan memerlukan konfirmasi; tidak ada fitur buzzer.
+- **Team management**: ubah nama atau warna tanpa mengubah skor. Tim baru mulai dari 0 poin; penghapusan tim memerlukan konfirmasi dan menghapus skor serta riwayat tim tersebut.
+- **Stage**: read-only projector view. Board, timer, scoreboard, reaksi, dan jawaban yang di-reveal disinkronkan dari Operator.
+- **Audience Quiz**: 20 kartu yang progresnya terpisah dari main board; reset papan utama tidak menghapus progres kartu ini.
+- **Admin panel**: kelola Question Bank, Tie-Breaker, Audience Quiz, pengaturan, tampilan, backup, dan Activity Log.
+- **Audio & media**: upload audio soal, logo acara, dan custom mascot. Uploaded media disimpan locally di browser.
+- **Activity Log**: menyimpan hingga 500 event game dan error terbaru; log dapat diekspor sebagai JSON.
+- **Optional SFX**: sound effects dibuat dengan Web Audio API dan disabled by default.
 
-Aplikasi ini terintegrasi secara penuh dengan maskot resmi Anikarta (`public/mascot.webp`) sebagai pemandu visual novel interaktif di sepanjang alur permainan:
+## Quick start
 
-- **Peran & Karakter Interaktif**:
-  - **Pemandu Sesi Tebak Lagu**: Mendampingi peserta dan host dengan dialog visual novel bersuara hangat saat lagu sedang diputar.
-  - **Penyambut Persiapan Tim**: Menyapa operator pada dialog awal konfigurasi panggung.
-  - **Penghormatan Podium Juara**: Memberikan ucapan selamat kepada para pemenang di akhir permainan.
-  - **Identitas Navbar**: Avatar maskot hadir di sudut kiri atas bilah navigasi dengan mikro-animasi sentuh responsif.
-- **Varian Komponen Maskot (`Mascot.tsx`)**:
-  - `companion`: Format penuh dengan balon percakapan visual novel berlatar belakang lembut.
-  - `avatar`: Format bundar kompak untuk header dan navigasi panggung.
-  - `podium`: Format selebrasi pemenang pada modal hasil akhir.
-  - `compact`: Format mini untuk dialog ringkas tanpa mengganggu area jawaban.
-- **Kustomisasi Penuh dari Panel Admin**:
-  - Kehadiran maskot di setiap area (Navbar, Modal Soal, Layar Proyektor Panggung, dan Formulir Setup) dapat diaktifkan atau dinonaktifkan secara independen sesuai kebutuhan acara.
+Requirements: Node.js `^20.19.0` atau `>=22.12.0`, plus npm.
 
----
-
-## Fitur Utama
-
-- **Bahasa Desain Cozy Pastel Pop & Bebas Clutter**:
-  - Palet warna lembut 5 Tingkatan Permen: Strawberry Milk (100), Peach Sorbet (200), Honey Butter (300), Matcha Chiffon (400), dan Ramune Soda (500).
-  - Kontur lembut *Pillowy Soft* tanpa garis hitam tebal kaku.
-  - Papan skor mengambang (*Floating Marshmallow Dock*) yang lapang di bagian bawah layar.
-- **Peringkat Berbasis Angka Murni**:
-  - Menggantikan metafora trofi dan medali dengan lencana angka murni (1, 2, 3...) bergaya pastel pop yang objektif dan mudah dibaca dari kejauhan.
-- **Arsitektur Komponen Modular (`src/components/ui/`)**:
-  - Komponen tombol terstandarisasi (`Button.tsx`) dengan kunci warna kontras tinggi pada seluruh state (normal, hover, active, disabled).
-  - Lencana peringkat modular (`RankBadge.tsx`).
-  - Sistem skala spacing harmonis (4px/8px) yang konsisten di seluruh halaman dan modal.
-- **Sistem Efek Suara Web Audio API (Synthesizer Tanpa Latensi)**:
-  - Menghasilkan nada secara prosedural tanpa ketergantungan file MP3 eksternal.
-  - **Dinonaktifkan secara bawaan (*Mute by default*)** agar tidak memicu suara mendadak di panggung sebelum operator siap.
-  - Pilihan 3 profil suara: *Arcade Synth* (8-bit ceria), *Classic Gameshow* (bel meja TV), dan *Minimal Acoustic* (marimba lembut).
-- **Alur Modal Soal 2 Fase (Progressive Disclosure)**:
-  - **Fase 1 (Mendengarkan)**: Pemutar cuplikan audio, timer telur imut, dialog maskot pendamping, dan tombol "Buka Jawaban Lagu".
-  - **Fase 2 (Penilaian)**: Judul lagu, artis, dan catatan trivia terungkap dalam panel hijau matcha, disertai tombol pemberian poin ke tim yang berhasil menjawab.
-- **Dukungan Layar Ganda Proyektor Panggung (Stage View)**:
-  - Tampilan khusus proyektor panggung (`?view=stage` atau tab **Stage**) yang bersih dari tombol host dan jawaban lagu.
-  - Sinkronisasi instan antar-jendela browser secara realtime menggunakan `BroadcastChannel API`.
-- **Panel Manajemen Admin Terpadu**:
-  - Manajemen penuh Kategori Soal, Babak Tie-Breaker, dan Kuis Penonton.
-  - Pengaturan volume SFX, pemilihan profil suara, dan pengaturan sakelar visibilitas maskot.
-  - Cadangan data lengkap dengan fitur Ekspor dan Impor berkas JSON.
-
----
-
-## Teknologi yang Digunakan
-
-- **Runtime & Build Tool**: Node.js & Vite 8
-- **Framework & Bahasa**: React 19 & TypeScript
-- **State Management & Sinkronisasi**: Zustand + BroadcastChannel API
-- **Ikonografi Fungsional**: Lucide React
-- **Efek Selebrasi**: Canvas Confetti
-- **Audio Engine**: Native Web Audio API & HTML5 Audio Element Controller
-- **Styling**: Vanilla CSS3 dengan CSS Spacing & Color Design Tokens
-
----
-
-## Cara Menjalankan Aplikasi
-
-### 1. Instalasi Dependensi
 ```bash
-npm install
-```
-
-### 2. Menjalankan Server Pengembangan Lokal
-```bash
+npm ci
 npm run dev
 ```
-Akses aplikasi melalui peramban di `http://localhost:5173`.
 
-### 3. Membangun Paket Produksi
+Buka local URL yang ditampilkan Vite di terminal (biasanya `http://localhost:5173`). Alternatifnya, di Windows jalankan `start.bat`; di macOS/Linux gunakan `./start.sh` atau `./start.command`. Script tersebut memasang dependencies bila `node_modules` belum tersedia, lalu menjalankan Vite development server.
+
+Sebelum membuat production build, jalankan checks berikut:
+
 ```bash
+npm run lint
+npm test
 npm run build
 ```
-Hasil kompilasi siap dipublikasikan di folder `dist/`.
 
----
+Build produksi tersedia di folder `dist/`. Untuk preview hasil build secara lokal, jalankan `npm run preview`.
 
-## Panduan Penggunaan Layar Panggung (Dual-Screen Setup)
+## How to play
 
-1. **Layar Host / Laptop Operator**:
-   - Buka `http://localhost:5173/` di browser utama.
-   - Konfigurasikan nama dan warna tim pada modal persiapan awal.
-   - Gunakan tab **Host** untuk memantau kunci jawaban, mengontrol durasi timer, dan mencatat perolehan poin.
-2. **Layar Proyektor Peserta (Stage Display)**:
-   - Klik tombol **Buka Layar Panggung di Tab Baru** pada bilah navigasi kanan atas, atau akses langsung `http://localhost:5173/?view=stage`.
-   - Geser jendela tersebut ke layar proyektor eksternal dan aktifkan mode layar penuh (tombol `F11`).
-   - Layar proyektor akan memperbarui status kartu, skor, dan timer secara otomatis tanpa membocorkan jawaban.
+1. Pada first launch, pilih 2–6 tim, atur nama dan warna, jumlah juara yang ditampilkan, serta opsi tie-breaker.
+2. Jika menggunakan lagu sendiri, upload audio lewat **Admin → Question Bank**. Default data menyediakan contoh pertanyaan, tetapi audio files tidak disertakan.
+3. Di halaman **Operator**, pilih question tile untuk membuka kontrol soal. Putar snippet dan mulai timer saat siap. Jawaban hanya terlihat oleh Operator sebelum di-reveal.
+4. Untuk scoring, pilih tim, tekan **Benar** atau **Salah**, lalu konfirmasi. Opsi pengurangan poin untuk jawaban salah tersedia di Settings.
+5. **Reveal** menampilkan jawaban di Stage tanpa mengubah skor. **Skip** menandai soal selesai tanpa scoring. Menutup soal mengembalikannya ke status belum dimainkan.
+6. Untuk membetulkan penilaian, gunakan **Undo & Koreksi**. Skor dikembalikan dan jawaban disembunyikan lagi dari Stage.
+7. Gunakan **Atur Tim** di Operator untuk mengubah roster saat permainan berjalan. Nama/warna mempertahankan skor; tim baru mulai dari 0.
 
----
+Default board berisi 3 kategori dengan 5 soal per kategori. **Reset Permainan** mereset skor dan progres main board, lalu membuka setup tim kembali; progres Audience Quiz tetap terpisah.
 
-## Struktur Direktori Proyek
+## Stage display
 
-```
-anikarta-jeopardy/
-├── public/                    # Aset statis (mascot.webp, audio sample)
-├── src/
-│   ├── components/
-│   │   ├── board/             # BoardGrid & Category Headers
-│   │   ├── common/            # Navbar, Mascot (Mascot.tsx)
-│   │   ├── modals/            # SetupModal, HostQuestionModal, LeaderboardModal, TiebreakerModal
-│   │   ├── scoreboard/        # Floating Scoreboard Dock
-│   │   └── ui/                # Button, RankBadge (Komponen UI Modular)
-│   ├── data/                  # Data bawaan kuis (defaultData.ts)
-│   ├── lib/                   # Sound Engine Web Audio API
-│   ├── store/                 # Zustand store & sinkronisasi multi-screen
-│   ├── types/                 # Definisi tipe TypeScript
-│   ├── views/                 # StageView, HostView, AudienceQuizView, AdminView
-│   ├── App.tsx                # Komponen root & perutean tampilan
-│   ├── index.css              # Sistem desain Cozy Pastel Pop & Spacing Tokens
-│   └── main.tsx               # Titik masuk React
-├── package.json
-├── tsconfig.json
-└── vite.config.ts
+- Pilih **Stage** dari navigation bar atau buka `http://localhost:5173/?view=stage`.
+- Dari Operator, klik tombol untuk membuka Stage di tab atau window baru, lalu pindahkan ke proyektor.
+- Stage tidak memiliki game controls; operator tetap mengatur soal, timer, dan skor.
+- Sinkronisasi menggunakan `BroadcastChannel`. Operator dan Stage harus dibuka pada origin dan browser profile yang sama. Sinkronisasi lintas perangkat atau lintas browser belum didukung.
+
+## Admin & data
+
+Klik ikon Admin pada navbar untuk membuka **Admin panel**. Di dalamnya tersedia:
+
+- **Question Bank**: kelola kategori, poin, jawaban, artis, audio, snippet, dan trivia.
+- **Tie-Breaker**: atur soal penentu.
+- **Audience Quiz**: edit jawaban dan audio untuk kartu penonton.
+- **Settings & Theme**: event title, logo, timer, scoring rules, SFX, maskot, dan color palettes.
+- **Backup**: ekspor/impor konten, pengaturan, dan media melalui JSON. Backup **tidak** mencakup roster tim atau match state.
+- **Activity Log**: lihat event game dan error, ekspor log, atau hapus log.
+
+Game state dan pengaturan disimpan di `localStorage`; audio dan media yang di-upload disimpan di IndexedDB. Data tetap di browser lokal dan tidak dikirim ke server.
+
+Saat import, konten dan pengaturan diganti, skor serta progres main board dan Audience Quiz direset, tetapi roster tim yang ada tetap dipertahankan. Media di dalam backup juga diimpor. Backup dapat digunakan untuk memindahkan quiz setup dan media ke browser lain.
+
+Activity Log menyimpan maksimal 500 event terbaru di browser yang sama. Log dapat diunduh sebagai JSON dari **Admin → Activity Log** dan tidak dikirim ke server.
+
+## Current limitations
+
+- Audio tracks tidak disertakan dalam default data; upload file audio sendiri sebelum memainkan snippet.
+- Data bersifat local-first. Tidak ada akun, backend, cloud sync, atau sinkronisasi Stage lintas perangkat/browser.
+- Backup berisi konfigurasi kuis dan media, bukan full match backup (team roster, skor, dan progres tidak ikut diekspor).
+
+## Keyboard shortcuts
+
+- `Space`: play atau pause audio saat dialog soal terbuka.
+- `Escape`: meminta konfirmasi sebelum menutup dialog soal.
+
+## Project structure
+
+```text
+src/
+├── components/     # Board, navigation, modals, scoreboard, UI, Admin, dan audio panel
+├── data/           # Default game data
+├── lib/            # Audio, media storage, activity log, palette, dan backup validation
+├── store/          # Zustand store, gameplay/timer/content slices, storage, dan Stage sync
+├── types/          # TypeScript types
+├── views/          # Operator, Stage, Audience Quiz, dan Admin
+└── App.tsx         # App root, initialization, dan view routing
+public/             # Static assets
 ```

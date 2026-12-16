@@ -21,8 +21,6 @@ export interface Team {
   name: string;
   score: number;
   color: string;
-  isBuzzed?: boolean;
-  buzzedAt?: number;
 }
 
 export interface TiebreakerItem {
@@ -40,10 +38,30 @@ export interface AudienceItem {
   isPlayed?: boolean;
 }
 
+export interface ColorPalette {
+  id: string;
+  name: string;
+  isBuiltIn?: boolean;
+  colors: {
+    bgPage: string;
+    bgSurface: string;
+    textMain: string;
+    accentPrimary: string;
+    accentRose: string;
+    borderPastel: string;
+  };
+}
+
+export interface StageReactionState {
+  type: 'correct' | 'wrong';
+  teamName?: string;
+  points?: number;
+  timestamp: number;
+}
+
 export interface GameSettings {
   winnerCount: number;
   enableTieBreaker: boolean;
-  enableBuzzer: boolean;
   timerDuration: number;
   penaltyOnWrong: boolean;
   eventTitle: string;
@@ -53,11 +71,22 @@ export interface GameSettings {
   sfxEnabled: boolean;
   sfxVolume: number; // 0.0 - 1.0
   sfxProfile: 'arcade' | 'gameshow' | 'minimal';
-  // Mascot Customization
+  timerSoundMode?: 'off' | 'last5' | 'every';
+  // Mascot & Text Customization
+  mascotImage?: string;
+  mascotSetupText?: string;
+  mascotListeningText?: string;
+  mascotPodiumText?: string;
+  stageIdleText?: string;
   showMascotNavbar: boolean;
   showMascotModal: boolean;
   showMascotStage: boolean;
   showMascotSetup: boolean;
+  // Stage Display & Palette Customization
+  showStageTimerAlways?: boolean;
+  showStageScoreboard?: boolean;
+  activePaletteId?: string;
+  customPalettes?: ColorPalette[];
 }
 
 export interface ActiveQuestionState {
@@ -74,8 +103,10 @@ export interface ScoreHistoryEntry {
   teamId: string;
   teamName: string;
   delta: number;
+  questionId?: string;
+  source?: 'answer' | 'manual';
   questionTitle?: string;
   timestamp: number;
 }
 
-export type ViewMode = 'game' | 'host' | 'stage' | 'audience' | 'admin';
+export type ViewMode = 'game' | 'stage' | 'audience' | 'admin';

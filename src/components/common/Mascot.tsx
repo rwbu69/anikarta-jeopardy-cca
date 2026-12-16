@@ -1,4 +1,6 @@
 import React from 'react';
+import { useGameStore } from '../../store/useGameStore';
+import { useMediaUrl } from '../../lib/mediaDb';
 
 interface MascotProps {
   variant?: 'avatar' | 'companion' | 'compact' | 'podium';
@@ -15,6 +17,10 @@ export const Mascot: React.FC<MascotProps> = ({
   className = '',
   style = {}
 }) => {
+  const mascotSetting = useGameStore((s) => s.settings.mascotImage);
+  const { url: customMascotUrl } = useMediaUrl(mascotSetting);
+  const mascotSrc = customMascotUrl || '/mascot.webp';
+
   if (variant === 'avatar') {
     const s = size || 38;
     return (
@@ -36,15 +42,15 @@ export const Mascot: React.FC<MascotProps> = ({
         }}
         title="Anikarta Mascot"
       >
-        <img 
-          src="/mascot.webp" 
-          alt="Mascot Avatar" 
+        <img
+          src={mascotSrc}
+          alt="Mascot Avatar"
           style={{
             width: '120%',
             height: '120%',
             objectFit: 'cover',
             transform: 'translateY(10%) scale(1.15)'
-          }} 
+          }}
         />
       </div>
     );
@@ -54,10 +60,10 @@ export const Mascot: React.FC<MascotProps> = ({
     const s = size || 80;
     return (
       <div className={`mascot-compact ${className}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', ...style }}>
-        <img 
-          src="/mascot.webp" 
-          alt="Mascot" 
-          style={{ height: `${s}px`, width: 'auto', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.1))' }} 
+        <img
+          src={mascotSrc}
+          alt="Mascot"
+          style={{ height: `${s}px`, width: 'auto', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.1))' }}
         />
         {speechBubble && (
           <div className="mascot-speech-bubble" style={{ fontSize: '0.85rem' }}>
@@ -72,15 +78,15 @@ export const Mascot: React.FC<MascotProps> = ({
     const s = size || 140;
     return (
       <div className={`mascot-podium ${className}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', ...style }}>
-        <img 
-          src="/mascot.webp" 
-          alt="Mascot Cheering" 
+        <img
+          src={mascotSrc}
+          alt="Mascot Cheering"
           style={{
             height: `${s}px`,
             width: 'auto',
             filter: 'drop-shadow(0 8px 16px rgba(229,122,147,0.3))',
-            animation: 'mascotFloat 2.5s ease-in-out infinite'
-          }} 
+            animation: 'mascotFloat 4.5s ease-in-out infinite'
+          }}
         />
         {speechBubble && (
           <div className="mascot-speech-bubble" style={{ textAlign: 'center', fontWeight: 700 }}>
@@ -103,15 +109,15 @@ export const Mascot: React.FC<MascotProps> = ({
         ...style
       }}
     >
-      <img 
-        src="/mascot.webp" 
+      <img
+        src={mascotSrc}
         alt="Visual Novel Mascot" 
         style={{
           height: `${s}px`,
           width: 'auto',
           filter: 'drop-shadow(0 6px 12px rgba(61,49,42,0.12))',
           flexShrink: 0,
-          animation: 'mascotFloat 3s ease-in-out infinite'
+          animation: 'mascotFloat 4.5s ease-in-out infinite'
         }}
       />
       {speechBubble && (

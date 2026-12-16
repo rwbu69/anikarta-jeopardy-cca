@@ -1,8 +1,11 @@
 import React, { useState, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import type { AudienceItem } from '../types/game';
-import { Play, Pause, X, RotateCcw, Eye, Check } from 'lucide-react';
+import { Play, Pause, X, RotateCcw, Eye, Check, AlertCircle } from 'lucide-react';
 import { Button } from '../components/ui';
+import { useMediaUrl } from '../lib/mediaDb';
+import { ConfirmationDialog } from '../components/modals/ConfirmationDialog';
+import { appendActivityLog } from '../lib/activityLog';
 
 export const AudienceQuizView: React.FC = () => {
   const { 
@@ -15,12 +18,16 @@ export const AudienceQuizView: React.FC = () => {
   const [activeAudienceItem, setActiveAudienceItem] = useState<AudienceItem | null>(null);
   const [isRevealed, setIsRevealed] = useState<boolean>(false);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const { url: resolvedAudioUrl, missing: mediaMissing } = useMediaUrl(activeAudienceItem?.audio);
 
   const handleOpenModal = (item: AudienceItem) => {
     setActiveAudienceItem(item);
     setIsRevealed(false);
     setIsPlaying(false);
+    setAudioError(null);
   };
 
   const handleCloseModal = () => {
@@ -28,6 +35,7 @@ export const AudienceQuizView: React.FC = () => {
     setActiveAudienceItem(null);
     setIsPlaying(false);
     setIsRevealed(false);
+    setAudioError(null);
   };
 
   const toggleAudio = () => {
@@ -36,7 +44,16 @@ export const AudienceQuizView: React.FC = () => {
       audioRef.current.pause();
       setIsPlaying(false);
     } else {
-      audioRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+      setAudioError(null);
+      audioRef.current.play().then(() => setIsPlaying(true)).catch(error => {
+        setAudioError('Audio tidak dapat diputar. Pastikan file audio sudah diunggah di Admin.');
+        appendActivityLog('audio.playback_failed', {
+          context: 'audience_quiz',
+          audienceCardId: activeAudienceItem?.id ?? null,
+          error: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined
+        }, 'warning');
+      });
     }
   };
 
@@ -58,11 +75,7 @@ export const AudienceQuizView: React.FC = () => {
           <Button 
             variant="danger"
             icon={<RotateCcw size={16} />}
-            onClick={() => {
-              if (window.confirm('Reset status semua kartu kuis penonton?')) {
-                resetAudienceProgress();
-              }
-            }}
+            onClick={() => setConfirmReset(true)}
           >
             Reset Kartu Penonton
           </Button>
@@ -114,20 +127,35 @@ export const AudienceQuizView: React.FC = () => {
             </div>
 
             {/* Audio Player */}
-            <div className="media-controller" style={{ display: 'flex', justifyContent: 'center', gap: '14px', alignItems: 'center' }}>
+            <div className="media-controller" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
               <audio
                 ref={audioRef}
-                src={activeAudienceItem.audio}
+                src={resolvedAudioUrl || undefined}
                 onEnded={() => setIsPlaying(false)}
+                onError={() => {
+                  setIsPlaying(false);
+                  setAudioError('File audio tidak ditemukan atau format tidak didukung.');
+                  appendActivityLog('audio.file_error', {
+                    context: 'audience_quiz',
+                    audienceCardId: activeAudienceItem.id
+                  }, 'warning');
+                }}
               />
               <Button
                 variant={isPlaying ? 'primary' : 'secondary'}
                 size="lg"
                 icon={isPlaying ? <Pause size={20} /> : <Play size={20} />}
                 onClick={toggleAudio}
+                disabled={!resolvedAudioUrl}
               >
                 {isPlaying ? 'Jeda Lagu' : 'Putar Cuplikan Lagu'}
               </Button>
+              {(audioError || mediaMissing) && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#A62840', fontSize: '0.84rem', fontWeight: 700 }}>
+                  <AlertCircle size={15} />
+                  <span>{audioError || 'File audio belum diunggah di Admin.'}</span>
+                </div>
+              )}
             </div>
 
             {/* Question Text / Answer */}
@@ -172,6 +200,17 @@ export const AudienceQuizView: React.FC = () => {
           </div>
         </div>
       )}
+      <ConfirmationDialog
+        open={confirmReset}
+        title="Reset kuis penonton?"
+        description="Semua kartu kuis penonton akan kembali berstatus belum dimainkan. Skor dan progres papan utama tidak berubah."
+        confirmLabel="Reset Kartu"
+        onCancel={() => setConfirmReset(false)}
+        onConfirm={() => {
+          resetAudienceProgress();
+          setConfirmReset(false);
+        }}
+      />
     </div>
   );
 };

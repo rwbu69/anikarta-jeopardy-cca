@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { Mascot } from './Mascot';
 import { Button } from '../ui';
+import { ConfirmationDialog } from '../modals/ConfirmationDialog';
 import { 
   Trophy, 
   RotateCcw, 
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
+  const [confirmReset, setConfirmReset] = useState(false);
   const { 
     settings, 
     categories, 
@@ -31,9 +33,8 @@ export const Navbar: React.FC = () => {
   };
 
   const handleReset = () => {
-    if (window.confirm('Apakah Anda yakin ingin mengatur ulang skor semua tim dan status kartu soal?')) {
-      resetProgress();
-    }
+    resetProgress();
+    setConfirmReset(false);
   };
 
   return (
@@ -67,16 +68,7 @@ export const Navbar: React.FC = () => {
           isActive={activeView === 'game'}
           onClick={() => setActiveView('game')}
         >
-          Papan
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          isActive={activeView === 'host'}
-          onClick={() => setActiveView('host')}
-        >
-          Host
+          Operator
         </Button>
 
         <Button
@@ -153,13 +145,21 @@ export const Navbar: React.FC = () => {
           variant="danger"
           isIconOnly
           size="sm"
-          onClick={handleReset}
-          title="Mulai Ulang Skor & Papan Soal"
+          onClick={() => setConfirmReset(true)}
+          title="Reset skor, papan utama, dan tie-breaker"
           aria-label="Reset Permainan"
         >
           <RotateCcw size={16} />
         </Button>
       </div>
+      <ConfirmationDialog
+        open={confirmReset}
+        title="Reset Papan?"
+        description="Skor tim, progres papan utama, tie-breaker, dan timer akan direset. Progres Kuis Penonton tidak berubah. Tindakan ini tidak dapat dibatalkan."
+        confirmLabel="Reset Papan"
+        onCancel={() => setConfirmReset(false)}
+        onConfirm={handleReset}
+      />
     </header>
   );
 };

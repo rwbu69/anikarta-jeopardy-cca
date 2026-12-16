@@ -1,12 +1,14 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import confetti from 'canvas-confetti';
 import { Mascot } from '../common/Mascot';
 import { Button, RankBadge } from '../ui';
-import { X, RotateCcw } from 'lucide-react';
+import { X, RotateCcw, Swords } from 'lucide-react';
+import { ConfirmationDialog } from './ConfirmationDialog';
 
 export const LeaderboardModal: React.FC = () => {
-  const { isLeaderboardOpen, closeLeaderboard, teams, resetProgress, settings } = useGameStore();
+  const [confirmReset, setConfirmReset] = useState(false);
+  const { isLeaderboardOpen, closeLeaderboard, openTiebreakerModal, teams, resetProgress, settings } = useGameStore();
 
   useEffect(() => {
     if (isLeaderboardOpen) {
@@ -40,6 +42,8 @@ export const LeaderboardModal: React.FC = () => {
 
   const sortedTeams = [...teams].sort((a, b) => b.score - a.score);
   const winnerCount = settings.winnerCount || 3;
+  const topScore = sortedTeams[0]?.score ?? 0;
+  const hasTopTie = sortedTeams.filter(t => t.score === topScore).length > 1 && topScore > 0;
 
   return (
     <div className="modal-overlay">
@@ -60,7 +64,7 @@ export const LeaderboardModal: React.FC = () => {
             <Mascot 
               variant="podium"
               size={120}
-              speechBubble="Selamat kepada para pemenang kuis."
+              speechBubble={settings.mascotPodiumText || 'Selamat kepada para pemenang kuis.'}
             />
           </div>
         )}
@@ -105,15 +109,23 @@ export const LeaderboardModal: React.FC = () => {
         </div>
 
         {/* Actions */}
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '14px' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '14px', flexWrap: 'wrap' }}>
+          {hasTopTie && settings.enableTieBreaker !== false && (
+            <Button
+              variant="rose"
+              onClick={() => {
+                closeLeaderboard();
+                openTiebreakerModal();
+              }}
+            >
+              <Swords size={16} />
+              <span>Skor Imbang! Buka Tie-Breaker</span>
+            </Button>
+          )}
+
           <Button
             variant="danger"
-            onClick={() => {
-              if (window.confirm('Mulai ulang papan permainan sekarang?')) {
-                resetProgress();
-                closeLeaderboard();
-              }
-            }}
+            onClick={() => setConfirmReset(true)}
           >
             <RotateCcw size={16} />
             <span>Mulai Ulang Papan</span>
@@ -123,6 +135,18 @@ export const LeaderboardModal: React.FC = () => {
             Tutup
           </Button>
         </div>
+        <ConfirmationDialog
+          open={confirmReset}
+          title="Mulai ulang papan?"
+          description="Skor dan status semua soal akan dikembalikan ke awal."
+          confirmLabel="Mulai Ulang"
+          onCancel={() => setConfirmReset(false)}
+          onConfirm={() => {
+            resetProgress();
+            setConfirmReset(false);
+            closeLeaderboard();
+          }}
+        />
       </div>
     </div>
   );
