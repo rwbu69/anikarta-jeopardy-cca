@@ -61,16 +61,30 @@ Buat dan aktifkan palet warna sendiri untuk menyesuaikan tampilan aplikasi denga
 
 ![Palet warna kustom yang telah diterapkan](public/images/tema-warna-sudahedit.png)
 
-## Quick start
+## Menjalankan aplikasi
 
-Requirements: Node.js `^20.19.0` atau `>=22.12.0`, plus npm.
+Jalankan script dari folder root repository. Pastikan komputer terhubung ke internet saat pertama kali menjalankan script:
+
+| Sistem operasi | Cara menjalankan |
+| --- | --- |
+| Windows | Klik dua kali `start.bat`, atau buka terminal di folder project lalu jalankan `.\start.bat`. |
+| macOS | Buka Terminal di folder project lalu jalankan `bash ./start.command` atau `bash ./start.sh`. |
+| Linux | Buka terminal di folder project lalu jalankan `bash ./start.sh`. |
+
+Script akan berpindah ke folder project secara otomatis. Jika Node.js belum terpasang, script mencoba memasangnya menggunakan `winget` di Windows, Homebrew di macOS, atau `apt`, `dnf`, `zypper`, maupun `apk` di Linux. Instalasi dapat meminta persetujuan atau kata sandi administrator. Node.js harus versi `^20.19.0` atau `>=22.12.0`.
+
+Jika folder `node_modules` belum ada, script mengunduh dan memasang dependency project menggunakan `npm ci`. Selanjutnya Vite development server berjalan dan browser diminta membuka `http://localhost:5173`. Biarkan jendela terminal tetap terbuka selama aplikasi digunakan. Untuk menghentikan server, tekan `Ctrl+C` di terminal (pada Windows, tekan tombol apa pun jika diminta setelah server berhenti).
+
+Jika package manager tidak tersedia, instalasi gagal, atau versinya tidak memenuhi syarat, script berhenti dan menampilkan langkah berikutnya. Pasang Node.js LTS dari [nodejs.org](https://nodejs.org/) atau perbarui melalui package manager, lalu jalankan ulang script. Pada macOS, Homebrew harus sudah tersedia; package manager Linux selain yang disebutkan belum ditangani otomatis. Jika port `5173` sedang digunakan, Vite dapat menampilkan alamat lokal lain di terminal.
+
+Untuk menjalankan langkah-langkahnya secara manual, gunakan:
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Buka local URL yang ditampilkan Vite di terminal (biasanya `http://localhost:5173`). Alternatifnya, di Windows jalankan `start.bat`; di macOS/Linux gunakan `./start.sh` atau `./start.command`. Script tersebut memasang dependencies bila `node_modules` belum tersedia, lalu menjalankan Vite development server.
+Lalu buka local URL yang ditampilkan Vite di terminal.
 
 Sebelum membuat production build, jalankan checks berikut:
 
