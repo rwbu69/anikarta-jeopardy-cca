@@ -15,6 +15,52 @@ Built with React 19, TypeScript, Vite 8, and Zustand.
 - **Activity Log**: menyimpan hingga 500 event game dan error terbaru; log dapat diekspor sebagai JSON.
 - **Optional SFX**: sound effects dibuat dengan Web Audio API dan disabled by default.
 
+## Screenshots
+
+Berikut gambaran antarmuka dan fitur utama aplikasi:
+
+### Layar Operator
+
+Papan permainan menampilkan kategori dan nilai soal. Operator memilih soal dari layar ini untuk memulai sesi tanya jawab.
+
+![Papan permainan pada layar Operator](public/images/operator-screen.png)
+
+### Operator dan Stage
+
+Operator mengendalikan permainan, sementara Stage menampilkan tampilan read-only untuk proyektor. Keduanya dapat dibuka berdampingan.
+
+![Layar Operator dan Stage yang berjalan berdampingan](public/images/operator-stage-screen.png)
+
+### Reveal jawaban
+
+Operator dapat menampilkan jawaban ke Stage tanpa memberikan poin, atau menilai jawaban setelah memilih tim.
+
+![Jawaban yang di-reveal pada Operator dan Stage](public/images/jawaban-reveal.png)
+
+### Konfirmasi penilaian
+
+Sebelum poin diberikan, Operator diminta mengonfirmasi penilaian. Stage menampilkan petunjuk cuplikan lagu selama jawaban belum di-reveal.
+
+![Dialog konfirmasi jawaban benar dan tampilan Stage](public/images/konfirmasi-modal.png)
+
+### Mengelola pertanyaan
+
+Question Bank digunakan untuk mengatur kategori dan daftar soal, termasuk poin, jawaban, serta informasi artis.
+
+![Daftar kategori dan soal pada Question Bank](public/images/edit-pertanyaan.png)
+
+### Pengaturan tampilan dan suara
+
+Admin dapat mengatur efek suara, volume, profil suara, serta preferensi tampilan maskot.
+
+![Pengaturan efek suara dan tampilan pada Admin](public/images/edit-tema-warna.png)
+
+### Kustomisasi tema
+
+Buat dan aktifkan palet warna sendiri untuk menyesuaikan tampilan aplikasi dengan acara.
+
+![Palet warna kustom yang telah diterapkan](public/images/tema-warna-sudahedit.png)
+
 ## Quick start
 
 Requirements: Node.js `^20.19.0` atau `>=22.12.0`, plus npm.
