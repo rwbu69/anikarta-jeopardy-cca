@@ -1,5 +1,6 @@
 import type {
   ActiveQuestionState,
+  ActiveAudienceState,
   AudienceItem,
   Category,
   GameSettings,
@@ -22,19 +23,24 @@ export interface GameState {
   settings: GameSettings;
   scoreHistory: ScoreHistoryEntry[];
   activeQuestion: ActiveQuestionState | null;
+  activeAudienceQuestion: ActiveAudienceState | null;
+  stageDisplayMode: 'board' | 'audience';
   stageReaction: StageReactionState | null;
   activeView: ViewMode;
+  previousView: ViewMode;
   isSetupCompleted: boolean;
   isLeaderboardOpen: boolean;
   isTiebreakerModalOpen: boolean;
   timerRemaining: number;
   timerDuration: number;
   isTimerRunning: boolean;
+  hasTimerStarted: boolean;
   timerOwnerTabId: string | null;
 
   initFromStorage: () => void;
   requestSync: () => void;
   setActiveView: (view: ViewMode) => void;
+  goBackFromStage: () => void;
   setupGame: (teams: { name: string; color: string }[], winnerCount: number, enableTieBreaker: boolean) => void;
   updateTeams: (teams: { id: string; name: string; color: string }[]) => void;
   openQuestion: (question: Question, categoryName: string, isTiebreaker?: boolean, tbIndex?: number) => void;
@@ -44,6 +50,7 @@ export interface GameState {
   clearStageReaction: () => void;
   closeQuestion: (markAsPlayed?: boolean) => void;
   toggleMediaPlayback: (isPlaying?: boolean) => void;
+  setPlaybackState: (phase: 'idle' | 'countdown' | 'playing') => void;
   awardPoints: (teamId: string, points?: number) => void;
   penalizePoints: (teamId: string, points?: number) => void;
   adjustScore: (teamId: string, delta: number) => void;
@@ -60,6 +67,9 @@ export interface GameState {
   closeLeaderboard: () => void;
   toggleAudiencePlayed: (id: string) => void;
   resetAudienceProgress: () => void;
+  openAudienceQuestion: (item: AudienceItem) => void;
+  revealAudienceAnswer: () => void;
+  closeAudienceQuestion: (markAsPlayed?: boolean) => void;
   toggleSfx: () => void;
   saveCategories: (categories: Category[]) => void;
   saveTiebreakers: (tiebreakers: TiebreakerItem[]) => void;
@@ -69,9 +79,16 @@ export interface GameState {
   restoreDefaults: () => void;
 }
 
-export type GameActions = Pick<GameState,
+export type TeamActions = Pick<GameState,
   | 'setupGame'
   | 'updateTeams'
+  | 'awardPoints'
+  | 'penalizePoints'
+  | 'adjustScore'
+  | 'undoLastScore'
+>;
+
+export type QuestionActions = Pick<GameState,
   | 'openQuestion'
   | 'revealAnswer'
   | 'markAnswerCorrect'
@@ -79,10 +96,7 @@ export type GameActions = Pick<GameState,
   | 'clearStageReaction'
   | 'closeQuestion'
   | 'toggleMediaPlayback'
-  | 'awardPoints'
-  | 'penalizePoints'
-  | 'adjustScore'
-  | 'undoLastScore'
+  | 'setPlaybackState'
   | 'resetProgress'
   | 'resetEntireGame'
 >;
@@ -101,6 +115,9 @@ export type ContentActions = Pick<GameState,
   | 'closeLeaderboard'
   | 'toggleAudiencePlayed'
   | 'resetAudienceProgress'
+  | 'openAudienceQuestion'
+  | 'revealAudienceAnswer'
+  | 'closeAudienceQuestion'
   | 'toggleSfx'
   | 'saveCategories'
   | 'saveTiebreakers'

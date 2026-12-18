@@ -26,7 +26,7 @@ export const ActivityLogTab: React.FC = () => {
   useEffect(() => subscribeToActivityLog(() => setEntries(readActivityLog())), []);
 
   return (
-    <div className="vn-panel" style={{ padding: '24px', width: '100%' }}>
+    <div className="panel" style={{ padding: '24px', width: '100%' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' }}>
         <div>
           <h3 className="font-display" style={{ fontSize: '1.3rem', marginBottom: '8px' }}>Activity Log</h3>
@@ -59,7 +59,7 @@ export const ActivityLogTab: React.FC = () => {
       ) : (
         <div style={{ maxHeight: '55vh', overflow: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {entries.map(entry => (
-            <details key={entry.id} className="vn-panel-card" style={{ padding: '10px 14px' }}>
+            <details key={entry.id} className="panel-card" style={{ padding: '10px 14px' }}>
               <summary style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flexWrap: 'wrap' }}>
                 <time dateTime={entry.timestamp} className="font-mono" style={{ color: 'var(--text-sub)', fontSize: '0.8rem' }}>
                   {new Date(entry.timestamp).toLocaleString()}

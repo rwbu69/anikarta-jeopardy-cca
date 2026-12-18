@@ -6,7 +6,8 @@ import { Button } from '../ui';
 
 
 export const SetupModal: React.FC = () => {
-  const { isSetupCompleted, setupGame, settings } = useGameStore();
+  const { isSetupCompleted, setupGame, settings, categories } = useGameStore();
+  const hasAnyQuestions = categories.some(c => c.questions.length > 0);
   const [teamCount, setTeamCount] = useState<number>(3);
   const [winnerCount, setWinnerCount] = useState<number>(settings.winnerCount || 3);
   const [enableTieBreaker, setEnableTieBreaker] = useState<boolean>(settings.enableTieBreaker !== false);
@@ -20,7 +21,7 @@ export const SetupModal: React.FC = () => {
     { name: 'Tim Oranye', color: AVAILABLE_TEAM_COLORS[1] }
   ]);
 
-  if (isSetupCompleted) return null;
+  if (isSetupCompleted || !hasAnyQuestions) return null;
 
   const handleTeamCountChange = (count: number) => {
     setTeamCount(count);
@@ -50,91 +51,91 @@ export const SetupModal: React.FC = () => {
 
   return (
     <div className="modal-overlay">
-      <div className="vn-modal-dialogue">
+      <div className="modal-dialog">
         {/* Welcoming Header (Single source of truth) */}
         {settings.showMascotSetup !== false ? (
-          <div style={{ marginBottom: 'var(--space-6)' }}>
+          <div style={{ marginBottom: 'var(--space-4)' }}>
             <Mascot 
               variant="companion" 
-              size={110} 
-              speechBubble={settings.mascotSetupText || 'Selamat datang di Kuis Musik Anime. Tentukan konfigurasi tim untuk memulai permainan.'}
+              size={72} 
+              speechBubble={settings.mascotSetupText || 'Selamat datang! Atur team dulu sebelum mulai.'}
             />
           </div>
         ) : (
-          <h2 className="font-display" style={{ fontSize: '1.8rem', marginBottom: 'var(--space-5)', color: 'var(--text-main)' }}>
-            Konfigurasi Tim
+          <h2 className="font-display" style={{ fontSize: '1.6rem', marginBottom: 'var(--space-4)', color: 'var(--text-main)' }}>
+            Setup Team
           </h2>
         )}
 
         <form onSubmit={handleSubmit}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)', marginBottom: 'var(--space-5)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
             <div>
-              <label className="form-label">Jumlah Tim</label>
+              <label className="form-label">Jumlah Team</label>
               <select
                 className="form-input"
                 value={teamCount}
                 onChange={(e) => handleTeamCountChange(parseInt(e.target.value))}
               >
-                <option value={2}>2 Tim</option>
-                <option value={3}>3 Tim</option>
-                <option value={4}>4 Tim</option>
-                <option value={5}>5 Tim</option>
-                <option value={6}>6 Tim</option>
+                <option value={2}>2 Teams</option>
+                <option value={3}>3 Teams</option>
+                <option value={4}>4 Teams</option>
+                <option value={5}>5 Teams</option>
+                <option value={6}>6 Teams</option>
               </select>
             </div>
 
             <div>
-              <label className="form-label">Tampilkan Juara</label>
+              <label className="form-label">Podium</label>
               <select
                 className="form-input"
                 value={winnerCount}
                 onChange={(e) => setWinnerCount(parseInt(e.target.value))}
               >
-                <option value={1}>Juara 1 Saja</option>
-                <option value={2}>Juara 1 & 2</option>
-                <option value={3}>Juara 1, 2, & 3</option>
+                <option value={1}>Top 1</option>
+                <option value={2}>Top 2</option>
+                <option value={3}>Top 3</option>
               </select>
             </div>
           </div>
 
-          <div style={{ marginBottom: 'var(--space-5)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <div style={{ marginBottom: 'var(--space-4)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             <input
               type="checkbox"
               id="cbTieBreaker"
               checked={enableTieBreaker}
               onChange={(e) => setEnableTieBreaker(e.target.checked)}
-              style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+              style={{ width: '16px', height: '16px', cursor: 'pointer' }}
             />
-            <label htmlFor="cbTieBreaker" style={{ fontWeight: 600, cursor: 'pointer' }}>
-              Aktifkan Babak Tie-Breaker jika terjadi skor seri
+            <label htmlFor="cbTieBreaker" style={{ fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer' }} title="Aktifkan babak penentu jika skor seri">
+              Enable Tie-Breaker
             </label>
           </div>
 
           {/* Teams Input List */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginBottom: 'var(--space-6)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginBottom: 'var(--space-5)' }}>
             {Array.from({ length: teamCount }).map((_, idx) => (
               <div 
                 key={idx} 
-                className="vn-panel-card"
-                style={{ padding: 'var(--space-3) var(--space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}
+                className="panel-card"
+                style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-sub)' }}>
-                    TIM {idx + 1}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span style={{ fontWeight: 700, fontSize: '0.78rem', color: 'var(--text-sub)', minWidth: '48px' }}>
+                    TEAM {idx + 1}
                   </span>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={teamConfigs[idx].name}
+                    onChange={(e) => updateTeamName(idx, e.target.value)}
+                    placeholder={`Nama Team ${idx + 1}`}
+                    required
+                    style={{ borderLeft: `5px solid ${teamConfigs[idx].color}`, padding: '7px 12px', flex: 1 }}
+                  />
                 </div>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={teamConfigs[idx].name}
-                  onChange={(e) => updateTeamName(idx, e.target.value)}
-                  placeholder={`Nama Tim ${idx + 1}`}
-                  required
-                  style={{ borderLeft: `6px solid ${teamConfigs[idx].color}` }}
-                />
                 
                 {/* Color Swatches */}
-                <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-1)' }}>
+                <div style={{ display: 'flex', gap: '6px', paddingLeft: '58px' }}>
                   {AVAILABLE_TEAM_COLORS.map(color => {
                     const isSelected = teamConfigs[idx].color === color;
                     return (
@@ -142,15 +143,14 @@ export const SetupModal: React.FC = () => {
                         key={color}
                         type="button"
                         style={{
-                          width: '26px',
-                          height: '26px',
-                          borderRadius: '999px',
+                          width: '22px',
+                          height: '22px',
+                          borderRadius: '6px',
                           backgroundColor: color,
                           border: '2px solid #FFFFFF',
-                          boxShadow: isSelected ? '0 0 0 2.5px var(--color-accent-rose)' : '0 1px 4px rgba(66, 50, 41, 0.15)',
+                          boxShadow: isSelected ? '0 0 0 2px var(--color-accent-rose)' : '0 1px 3px rgba(66, 50, 41, 0.15)',
                           cursor: 'pointer',
-                          transform: isSelected ? 'scale(1.2)' : 'scale(1)',
-                          transition: 'transform 0.15s ease, box-shadow 0.15s ease'
+                          transition: 'box-shadow 0.15s ease'
                         }}
                         onClick={() => updateTeamColor(idx, color)}
                         aria-label={`Pilih warna ${color}`}
@@ -168,7 +168,7 @@ export const SetupModal: React.FC = () => {
             size="lg" 
             fullWidth
           >
-            Mulai Permainan
+            Start Game
           </Button>
         </form>
       </div>

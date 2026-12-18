@@ -29,20 +29,20 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   // Base class
-  const classes = ['vn-btn'];
+  const classes = ['btn'];
 
   // Variant classes
-  if (variant === 'primary') classes.push('vn-btn-primary');
-  else if (variant === 'rose') classes.push('vn-btn-rose');
-  else if (variant === 'danger') classes.push('vn-btn-danger');
-  else if (variant === 'success') classes.push('vn-btn-success');
-  else if (variant === 'ghost') classes.push('vn-btn-ghost');
+  if (variant === 'primary') classes.push('btn-primary');
+  else if (variant === 'rose') classes.push('btn-rose');
+  else if (variant === 'danger') classes.push('btn-danger');
+  else if (variant === 'success') classes.push('btn-success');
+  else if (variant === 'ghost') classes.push('btn-ghost');
 
   // Active state for ghost/tab buttons
   if (isActive) classes.push('active');
 
   // Icon only
-  if (isIconOnly) classes.push('vn-btn-icon');
+  if (isIconOnly) classes.push('btn-icon');
 
   // Size styling overrides using harmonic spacing
   const sizeStyles: React.CSSProperties = {};

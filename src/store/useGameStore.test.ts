@@ -1,25 +1,48 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useGameStore } from './useGameStore';
-import { DEFAULT_GAME_DATA, DEFAULT_TIEBREAKER, DEFAULT_AUDIENCE_DATA } from '../data/defaultData';
+import { DEFAULT_GAME_DATA } from '../data/defaultData';
+import type { AudienceItem, Category, Question } from '../types/game';
+
+const SAMPLE_QUESTION: Question = {
+  id: 'c1p100',
+  points: 100,
+  title: 'Test Song',
+  artist: 'Test Artist',
+  audio: 'audio/test.mp3'
+};
+
+const SAMPLE_CATEGORIES: Category[] = [{
+  id: 'cat_1',
+  category: 'Pop 2000s',
+  questions: [SAMPLE_QUESTION]
+}];
+
+const SAMPLE_AUDIENCE: AudienceItem[] = [{
+  id: 'aud_1',
+  number: 1,
+  title: 'Audience Song',
+  artist: 'Audience Artist',
+  audio: 'audio/aud.mp3'
+}];
 
 function resetStateForTest() {
   useGameStore.setState({
-    categories: DEFAULT_GAME_DATA,
+    categories: SAMPLE_CATEGORIES,
     playedCellIds: [],
     teams: [
       { id: 't1', name: 'Tim Merah', score: 0, color: '#FF3B30' },
       { id: 't2', name: 'Tim Biru', score: 0, color: '#007AFF' }
     ],
-    tiebreakers: DEFAULT_TIEBREAKER,
+    tiebreakers: [{ category: 'TB', question: SAMPLE_QUESTION }],
     playedTiebreakerIndices: [],
-    audienceQuestions: DEFAULT_AUDIENCE_DATA,
+    audienceQuestions: SAMPLE_AUDIENCE,
     playedAudienceIds: [],
     settings: {
       winnerCount: 3,
       enableTieBreaker: true,
       timerDuration: 20,
       penaltyOnWrong: false,
-      eventTitle: 'CCA ANIKARTA',
+      eventTitle: 'Anisong Jeopardy',
       theme: 'visual-novel',
       sfxEnabled: false,
       sfxVolume: 0.7,
@@ -29,7 +52,7 @@ function resetStateForTest() {
       showMascotModal: true,
       showMascotStage: true,
       showMascotSetup: true,
-      showStageTimerAlways: true,
+      showStageTimerAlways: false,
       showStageScoreboard: true,
       activePaletteId: 'warna_anikarta',
       customPalettes: []
@@ -53,7 +76,7 @@ describe('useGameStore', () => {
   beforeEach(resetStateForTest);
 
   it('awards points and undoes the latest score entry', () => {
-    useGameStore.getState().openQuestion(DEFAULT_GAME_DATA[0].questions[0], 'Pop 2000s');
+    useGameStore.getState().openQuestion(SAMPLE_QUESTION, 'Pop 2000s');
     useGameStore.getState().awardPoints('t1', 300);
 
     expect(useGameStore.getState().teams.find(team => team.id === 't1')?.score).toBe(300);
@@ -140,18 +163,37 @@ describe('useGameStore', () => {
     expect(useGameStore.getState().scoreHistory).toEqual([]);
   });
 
-  it('undoes a score for the active question and reopens it for correction', () => {
-    const question = DEFAULT_GAME_DATA[0].questions[0];
+  it('undoes a pending score for the active question and reopens it for correction', () => {
+    const question = SAMPLE_QUESTION;
     useGameStore.getState().openQuestion(question, 'Pop 2000s');
     useGameStore.getState().markAnswerCorrect('t1');
-    const scoreEntry = useGameStore.getState().scoreHistory[0];
 
-    useGameStore.getState().undoLastScore(scoreEntry.id);
+    // Score is deferred until modal closes
+    expect(useGameStore.getState().teams.find(team => team.id === 't1')?.score).toBe(0);
+    expect(useGameStore.getState().activeQuestion?.pendingScores?.length).toBe(1);
+
+    useGameStore.getState().undoLastScore('pending');
 
     expect(useGameStore.getState().teams.find(team => team.id === 't1')?.score).toBe(0);
+    expect(useGameStore.getState().activeQuestion?.pendingScores).toEqual([]);
     expect(useGameStore.getState().activeQuestion?.isRevealed).toBe(false);
     expect(useGameStore.getState().stageReaction).toBeNull();
     expect(useGameStore.getState().timerRemaining).toBe(useGameStore.getState().settings.timerDuration);
+  });
+
+  it('defers team score updates until closeQuestion(true) is called', () => {
+    useGameStore.getState().openQuestion(SAMPLE_QUESTION, 'Pop 2000s');
+    useGameStore.getState().markAnswerCorrect('t1', 200);
+
+    // Still 0 while modal is open
+    expect(useGameStore.getState().teams.find(team => team.id === 't1')?.score).toBe(0);
+    expect(useGameStore.getState().scoreHistory).toEqual([]);
+
+    useGameStore.getState().closeQuestion(true);
+
+    // Committed upon closing
+    expect(useGameStore.getState().teams.find(team => team.id === 't1')?.score).toBe(200);
+    expect(useGameStore.getState().scoreHistory[0]?.delta).toBe(200);
   });
 
   it('rejects invalid backup payloads', () => {
@@ -177,7 +219,7 @@ describe('useGameStore', () => {
     useGameStore.getState().restoreDefaults();
 
     expect(useGameStore.getState().categories).toEqual(DEFAULT_GAME_DATA);
-    expect(useGameStore.getState().settings.eventTitle).toBe('CCA ANIKARTA');
+    expect(useGameStore.getState().settings.eventTitle).toBe('Anisong Jeopardy');
     expect(useGameStore.getState().settings.timerDuration).toBe(20);
   });
 
@@ -210,5 +252,71 @@ describe('useGameStore', () => {
     expect(state.playedCellIds).toEqual([]);
     expect(state.playedAudienceIds).toEqual([]);
     expect(state.scoreHistory).toEqual([]);
+  });
+
+  it('marks the active question as expired when the operator-triggered timer reaches 0', () => {
+    const question = SAMPLE_QUESTION;
+    useGameStore.getState().openQuestion(question, 'Pop 2000s');
+    useGameStore.setState({ timerRemaining: 1 });
+    useGameStore.getState().startTimer();
+
+    useGameStore.getState().tickTimer();
+
+    const state = useGameStore.getState();
+    expect(state.timerRemaining).toBe(0);
+    expect(state.isTimerRunning).toBe(false);
+    expect(state.activeQuestion?.isExpired).toBe(true);
+  });
+
+  it('syncs audience quiz question open, reveal, close, and stageDisplayMode', () => {
+    useGameStore.getState().setActiveView('audience');
+    expect(useGameStore.getState().stageDisplayMode).toBe('audience');
+
+    const aud = SAMPLE_AUDIENCE[0];
+    useGameStore.getState().openAudienceQuestion(aud);
+    expect(useGameStore.getState().activeAudienceQuestion).toEqual({ item: aud, isRevealed: false });
+
+    useGameStore.getState().revealAudienceAnswer();
+    expect(useGameStore.getState().activeAudienceQuestion?.isRevealed).toBe(true);
+
+    useGameStore.getState().closeAudienceQuestion(true);
+    expect(useGameStore.getState().activeAudienceQuestion).toBeNull();
+    expect(useGameStore.getState().playedAudienceIds).toContain(aud.id);
+
+    useGameStore.getState().setActiveView('game');
+    expect(useGameStore.getState().stageDisplayMode).toBe('board');
+  });
+
+  it('automatically opens the leaderboard when the last question is closed', () => {
+    const q1 = { ...SAMPLE_QUESTION, id: 'q_only_1' };
+    useGameStore.setState({
+      categories: [{ id: 'cat_1', category: 'Anime OP', questions: [q1] }],
+      playedCellIds: [],
+      isLeaderboardOpen: false
+    });
+
+    useGameStore.getState().openQuestion(q1, 'Anime OP');
+    useGameStore.getState().closeQuestion(true);
+
+    expect(useGameStore.getState().playedCellIds).toEqual(['q_only_1']);
+    expect(useGameStore.getState().isLeaderboardOpen).toBe(true);
+  });
+
+  it('syncs playbackPhase transitions (idle -> countdown -> playing)', () => {
+    useGameStore.getState().openQuestion(SAMPLE_QUESTION, 'Pop 2000s');
+    expect(useGameStore.getState().activeQuestion?.playbackPhase).toBe('idle');
+    expect(useGameStore.getState().activeQuestion?.isPlaying).toBe(false);
+
+    useGameStore.getState().setPlaybackState('countdown');
+    expect(useGameStore.getState().activeQuestion?.playbackPhase).toBe('countdown');
+    expect(useGameStore.getState().activeQuestion?.isPlaying).toBe(false);
+
+    useGameStore.getState().setPlaybackState('playing');
+    expect(useGameStore.getState().activeQuestion?.playbackPhase).toBe('playing');
+    expect(useGameStore.getState().activeQuestion?.isPlaying).toBe(true);
+
+    useGameStore.getState().setPlaybackState('idle');
+    expect(useGameStore.getState().activeQuestion?.playbackPhase).toBe('idle');
+    expect(useGameStore.getState().activeQuestion?.isPlaying).toBe(false);
   });
 });

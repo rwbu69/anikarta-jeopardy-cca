@@ -2,6 +2,7 @@ import type { StateCreator } from 'zustand';
 import { DEFAULT_AUDIENCE_DATA, DEFAULT_GAME_DATA, DEFAULT_TIEBREAKER } from '../../data/defaultData';
 import { appendActivityLog } from '../../lib/activityLog';
 import { applyPaletteToDocument, getActivePalette } from '../../lib/palette';
+import { applyFontsToDocument } from '../../lib/fonts';
 import { sound } from '../../lib/soundEngine';
 import { validateBackupPayload } from '../../lib/gameDataValidation';
 import { DEFAULT_SETTINGS } from '../gameStoreDefaults';
@@ -43,10 +44,43 @@ export const createContentSlice: StateCreator<GameState, [], [], ContentActions>
   },
 
   resetAudienceProgress: () => {
-    set({ playedAudienceIds: [] });
+    set({ playedAudienceIds: [], activeAudienceQuestion: null });
     persistState(get());
     broadcastSync('SYNC_STATE', { playedAudienceIds: [] });
+    broadcastSync('CLOSE_AUDIENCE_QUESTION', {});
     appendActivityLog('audience.progress_reset');
+  },
+
+  openAudienceQuestion: (item) => {
+    sound.playClick();
+    const active = { item, isRevealed: false };
+    set({ activeAudienceQuestion: active });
+    broadcastSync('OPEN_AUDIENCE_QUESTION', active);
+  },
+
+  revealAudienceAnswer: () => {
+    sound.playClick();
+    set(state => {
+      if (!state.activeAudienceQuestion) return {};
+      return { activeAudienceQuestion: { ...state.activeAudienceQuestion, isRevealed: true } };
+    });
+    broadcastSync('REVEAL_AUDIENCE_ANSWER', {});
+  },
+
+  closeAudienceQuestion: (markAsPlayed = false) => {
+    const current = get().activeAudienceQuestion;
+    if (!current) return;
+    const updatedPlayed = markAsPlayed && !get().playedAudienceIds.includes(current.item.id)
+      ? [...get().playedAudienceIds, current.item.id]
+      : get().playedAudienceIds;
+
+    set({
+      activeAudienceQuestion: null,
+      playedAudienceIds: updatedPlayed
+    });
+    persistState(get());
+    broadcastSync('CLOSE_AUDIENCE_QUESTION', {});
+    broadcastSync('SYNC_STATE', { playedAudienceIds: updatedPlayed });
   },
 
   saveCategories: (categories) => {
@@ -87,6 +121,7 @@ export const createContentSlice: StateCreator<GameState, [], [], ContentActions>
     set(state => {
       const merged = { ...state.settings, ...newSettings };
       applyPaletteToDocument(getActivePalette(merged.activePaletteId, merged.customPalettes));
+      void applyFontsToDocument(merged);
       broadcastSync('SYNC_STATE', { settings: merged });
       return {
         settings: merged,
@@ -105,6 +140,7 @@ export const createContentSlice: StateCreator<GameState, [], [], ContentActions>
         ? { ...state.settings, ...validated.settings }
         : state.settings;
       applyPaletteToDocument(getActivePalette(mergedSettings.activePaletteId, mergedSettings.customPalettes));
+      void applyFontsToDocument(mergedSettings);
       const duration = mergedSettings.timerDuration || 20;
       const resetTeams = state.teams.map(team => ({ ...team, score: 0 }));
       const updated = {
@@ -160,6 +196,7 @@ export const createContentSlice: StateCreator<GameState, [], [], ContentActions>
       timerOwnerTabId: null
     };
     applyPaletteToDocument(getActivePalette(DEFAULT_SETTINGS.activePaletteId, DEFAULT_SETTINGS.customPalettes));
+    void applyFontsToDocument(DEFAULT_SETTINGS);
     sound.setEnabled(DEFAULT_SETTINGS.sfxEnabled);
     sound.setVolume(DEFAULT_SETTINGS.sfxVolume);
     sound.setProfile(DEFAULT_SETTINGS.sfxProfile);

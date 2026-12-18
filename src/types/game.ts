@@ -1,6 +1,7 @@
 export interface Question {
   id: string;
   points: number;
+  animeTitle?: string;
   title: string;
   artist: string;
   audio: string;
@@ -31,10 +32,13 @@ export interface TiebreakerItem {
 export interface AudienceItem {
   id: string;
   number: number;
+  animeTitle?: string;
   title: string;
   artist: string;
   audio: string;
   video?: string;
+  snippetStart?: number;
+  snippetDuration?: number;
   isPlayed?: boolean;
 }
 
@@ -82,11 +86,27 @@ export interface GameSettings {
   showMascotModal: boolean;
   showMascotStage: boolean;
   showMascotSetup: boolean;
-  // Stage Display & Palette Customization
+  // Stage Display, Palette & Font Customization
   showStageTimerAlways?: boolean;
   showStageScoreboard?: boolean;
+  revealSuspenseMs?: number;
   activePaletteId?: string;
   customPalettes?: ColorPalette[];
+  fontPreset?: 'default' | 'system' | 'serif' | 'mono' | 'custom';
+  customHeadingFont?: string;
+  customBodyFont?: string;
+  customHeadingFontUri?: string;
+  customBodyFontUri?: string;
+}
+
+export type PlaybackPhase = 'idle' | 'countdown' | 'playing';
+
+export interface PendingQuestionScore {
+  teamId: string;
+  teamName: string;
+  delta: number;
+  questionId: string;
+  questionTitle: string;
 }
 
 export interface ActiveQuestionState {
@@ -94,8 +114,16 @@ export interface ActiveQuestionState {
   categoryName: string;
   isRevealed: boolean;
   isPlaying: boolean;
+  playbackPhase?: PlaybackPhase;
+  pendingScores?: PendingQuestionScore[];
+  isExpired?: boolean;
   isTiebreaker?: boolean;
   tbIndex?: number;
+}
+
+export interface ActiveAudienceState {
+  item: AudienceItem;
+  isRevealed: boolean;
 }
 
 export interface ScoreHistoryEntry {

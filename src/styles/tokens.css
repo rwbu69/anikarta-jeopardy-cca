@@ -1,0 +1,123 @@
+/* ==========================================================================
+   Design Tokens, Base Reset & Typography Helpers
+   ========================================================================== */
+
+:root {
+  /* Cozy Pastel Pop Color Palette (Default: Warna Anikarta) */
+  --bg-page: #FAF7F2;
+  --bg-surface: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-card-soft: #FBF8F3;
+  --bg-card-alt: #F6EFE6;
+
+  --border-pastel: #EFE5D8;
+  --border-pastel-soft: #F4ECE1;
+  --border-pastel-focus: #E57A93;
+  --color-divider: #F2EAE0;
+
+  --text-main: #423229;
+  --text-sub: #8D7A6F;
+  --text-muted: #BFAEA0;
+
+  --color-accent-primary: #423229;
+  --text-on-accent-primary: #FFFDF9;
+
+  --color-accent-rose: #E57A93;
+  --color-accent-rose-soft: #FDE8ED;
+  --color-danger: #E84D67;
+  --color-danger-soft: #FEECEF;
+  --color-success: #2EA26E;
+  --color-success-bg: #EDF9F3;
+
+  --font-heading: 'Fredoka', cursive, sans-serif;
+  --font-body: 'Nunito', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+
+  --border-radius: 20px;
+  --border-radius-sm: 14px;
+  --border-radius-lg: 28px;
+
+  /* 4px / 8px Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+
+  /* Layout Widths */
+  --modal-max-sm: 580px;
+  --modal-max-md: 680px;
+  --modal-max-lg: 820px;
+  --container-max-board: 1240px;
+  --container-max-content: 1040px;
+
+  /* Point Tier Colors */
+  --tier-100-bg: #FBD8E2;
+  --tier-100-text: #8E3553;
+  --tier-100-shadow: rgba(229, 122, 147, 0.22);
+
+  --tier-200-bg: #FCDCCF;
+  --tier-200-text: #964228;
+  --tier-200-shadow: rgba(235, 142, 118, 0.22);
+
+  --tier-300-bg: #FDEFCB;
+  --tier-300-text: #8A6818;
+  --tier-300-shadow: rgba(240, 195, 95, 0.22);
+
+  --tier-400-bg: #D8F4E5;
+  --tier-400-text: #226B44;
+  --tier-400-shadow: rgba(69, 183, 121, 0.22);
+
+  --tier-500-bg: #D8EBFA;
+  --tier-500-text: #25588C;
+  --tier-500-shadow: rgba(77, 158, 227, 0.22);
+
+  --tier-cleared-bg: #F4EFE7;
+  --tier-cleared-text: #C3B4A6;
+}
+
+/* Base Reset */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  min-height: 100vh;
+  overflow-x: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+input, textarea, select {
+  user-select: auto;
+  font-family: inherit;
+}
+
+/* Typography Helpers */
+.font-display {
+  font-family: var(--font-heading);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

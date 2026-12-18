@@ -4,11 +4,13 @@ import { DEFAULT_SETTINGS } from './gameStoreDefaults';
 import { loadStoredState } from './gameStoreStorage';
 import { broadcastSync, syncChannel } from './gameStoreSync';
 import { createContentSlice } from './slices/contentSlice';
-import { createGameSlice } from './slices/gameSlice';
+import { createTeamSlice } from './slices/teamSlice';
+import { createQuestionSlice } from './slices/questionSlice';
 import { createTimerSlice } from './slices/timerSlice';
 import { DEFAULT_GAME_DATA, DEFAULT_TIEBREAKER, DEFAULT_AUDIENCE_DATA } from '../data/defaultData';
 import { sound } from '../lib/soundEngine';
 import { applyPaletteToDocument, getActivePalette } from '../lib/palette';
+import { applyFontsToDocument } from '../lib/fonts';
 
 export { type GameState } from './gameStoreTypes';
 
@@ -31,8 +33,11 @@ export const useGameStore = create<GameState>()((...args) => {
     scoreHistory: [],
 
     activeQuestion: null,
+    activeAudienceQuestion: null,
+    stageDisplayMode: 'board',
     stageReaction: null,
     activeView: 'game',
+    previousView: 'game',
     isSetupCompleted: false,
     isLeaderboardOpen: false,
     isTiebreakerModalOpen: false,
@@ -40,6 +45,7 @@ export const useGameStore = create<GameState>()((...args) => {
     timerRemaining: 20,
     timerDuration: 20,
     isTimerRunning: false,
+    hasTimerStarted: false,
     timerOwnerTabId: null,
 
     initFromStorage: () => {
@@ -50,6 +56,7 @@ export const useGameStore = create<GameState>()((...args) => {
             ? { ...state.settings, ...saved.settings }
             : state.settings;
           applyPaletteToDocument(getActivePalette(mergedSettings.activePaletteId, mergedSettings.customPalettes));
+          void applyFontsToDocument(mergedSettings);
           return {
             ...state,
             ...saved,
@@ -67,6 +74,7 @@ export const useGameStore = create<GameState>()((...args) => {
         sound.setVolume(0.7);
         sound.setProfile('arcade');
         applyPaletteToDocument(getActivePalette());
+        void applyFontsToDocument();
       }
 
       if (syncChannel) {
@@ -86,10 +94,13 @@ export const useGameStore = create<GameState>()((...args) => {
                   playedTiebreakerIndices: state.playedTiebreakerIndices,
                   settings: state.settings,
                   activeQuestion: state.activeQuestion,
+                  activeAudienceQuestion: state.activeAudienceQuestion,
+                  stageDisplayMode: state.stageDisplayMode,
                   stageReaction: state.stageReaction,
                   timerRemaining: state.timerRemaining,
                   timerDuration: state.timerDuration,
                   isTimerRunning: state.isTimerRunning,
+                  hasTimerStarted: state.hasTimerStarted,
                   timerOwnerTabId: state.timerOwnerTabId,
                   isLeaderboardOpen: state.isLeaderboardOpen
                 });
@@ -106,46 +117,82 @@ export const useGameStore = create<GameState>()((...args) => {
                   sound.setVolume(nextSettings.sfxVolume ?? 0.7);
                   sound.setProfile(nextSettings.sfxProfile ?? 'arcade');
                   applyPaletteToDocument(getActivePalette(nextSettings.activePaletteId, nextSettings.customPalettes));
+                  void applyFontsToDocument(nextSettings);
                 }
                 return { ...state, ...payload, settings: nextSettings };
               });
               break;
             case 'OPEN_QUESTION':
-              set({ activeQuestion: payload, stageReaction: null });
+              set({ activeQuestion: payload, stageReaction: null, hasTimerStarted: false });
+              break;
+            case 'OPEN_AUDIENCE_QUESTION':
+              set({ activeAudienceQuestion: payload });
+              break;
+            case 'REVEAL_AUDIENCE_ANSWER':
+              set(state => state.activeAudienceQuestion
+                ? { activeAudienceQuestion: { ...state.activeAudienceQuestion, isRevealed: true } }
+                : {});
+              break;
+            case 'CLOSE_AUDIENCE_QUESTION':
+              set({ activeAudienceQuestion: null });
               break;
             case 'REVEAL_ANSWER':
               set(state => state.activeQuestion
                 ? { activeQuestion: { ...state.activeQuestion, isRevealed: true } }
                 : {});
               break;
+            case 'PLAYBACK_STATE':
+              set(state => state.activeQuestion
+                ? {
+                    activeQuestion: {
+                      ...state.activeQuestion,
+                      isPlaying: payload.phase === 'playing',
+                      playbackPhase: payload.phase
+                    }
+                  }
+                : {});
+              break;
             case 'STAGE_REACTION':
               set({ stageReaction: payload });
               break;
             case 'CLOSE_QUESTION':
-              set({ activeQuestion: null, stageReaction: null, isTimerRunning: false });
+              set({
+                activeQuestion: null,
+                stageReaction: null,
+                isTimerRunning: false,
+                hasTimerStarted: false,
+                ...(payload?.isCompleted ? { isLeaderboardOpen: true } : {})
+              });
               break;
             case 'TIMER_ACTION':
               if (payload.action === 'start') {
-                set({ isTimerRunning: true, timerOwnerTabId: payload.ownerTabId || null });
+                set({ isTimerRunning: true, hasTimerStarted: true, timerOwnerTabId: payload.ownerTabId || null });
               }
               if (payload.action === 'pause') {
                 set({ isTimerRunning: false, timerOwnerTabId: payload.ownerTabId || null });
               }
               if (payload.action === 'reset') {
-                set({
+                set(state => ({
                   isTimerRunning: false,
+                  hasTimerStarted: false,
                   timerOwnerTabId: null,
                   timerRemaining: payload.duration,
-                  timerDuration: payload.duration
-                });
+                  timerDuration: payload.duration,
+                  activeQuestion: state.activeQuestion
+                    ? { ...state.activeQuestion, isExpired: false }
+                    : null
+                }));
               }
               break;
             case 'TIMER_SYNC':
-              set({
+              set(state => ({
                 timerRemaining: payload.timerRemaining,
                 isTimerRunning: payload.isTimerRunning,
-                timerOwnerTabId: payload.ownerTabId || null
-              });
+                timerOwnerTabId: payload.ownerTabId || null,
+                activeQuestion: payload.expired && state.activeQuestion && !state.activeQuestion.isRevealed
+                  ? { ...state.activeQuestion, isExpired: true }
+                  : state.activeQuestion
+              }));
               if (payload.soundEvent === 'tick') sound.playTick();
               if (payload.soundEvent === 'timeUp') sound.playTimeUp();
               break;
@@ -159,10 +206,32 @@ export const useGameStore = create<GameState>()((...args) => {
     },
 
     setActiveView: (view) => {
-      set({ activeView: view });
+      set(state => {
+        const nextDisplayMode = view === 'audience'
+          ? 'audience'
+          : view === 'game'
+            ? 'board'
+            : state.stageDisplayMode;
+        if (nextDisplayMode !== state.stageDisplayMode) {
+          broadcastSync('SYNC_STATE', { stageDisplayMode: nextDisplayMode });
+        }
+        return {
+          activeView: view,
+          stageDisplayMode: nextDisplayMode,
+          previousView: view === 'stage'
+            ? (state.activeView !== 'stage' ? state.activeView : state.previousView)
+            : view
+        };
+      });
     },
 
-    ...createGameSlice(...args),
+    goBackFromStage: () => {
+      const prev = get().previousView;
+      set({ activeView: prev === 'stage' ? 'game' : prev });
+    },
+
+    ...createTeamSlice(...args),
+    ...createQuestionSlice(...args),
     ...createTimerSlice(...args),
     ...createContentSlice(...args)
   };

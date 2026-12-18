@@ -5,7 +5,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   enableTieBreaker: true,
   timerDuration: 20,
   penaltyOnWrong: false,
-  eventTitle: 'CCA ANIKARTA',
+  eventTitle: 'Anisong Jeopardy',
   theme: 'visual-novel',
   sfxEnabled: false,
   sfxVolume: 0.7,
@@ -15,7 +15,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   showMascotModal: true,
   showMascotStage: true,
   showMascotSetup: true,
-  showStageTimerAlways: true,
+  showStageTimerAlways: false,
   showStageScoreboard: true,
   activePaletteId: 'warna_anikarta',
   customPalettes: []

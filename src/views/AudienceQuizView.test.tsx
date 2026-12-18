@@ -13,8 +13,11 @@ describe('AudienceQuizView', () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
-    const audienceId = useGameStore.getState().audienceQuestions[0].id;
-    useGameStore.setState({ playedAudienceIds: [audienceId] });
+    const audienceId = 'aud_test_1';
+    useGameStore.setState({
+      audienceQuestions: [{ id: audienceId, number: 1, title: 'Test Song', artist: 'Test Artist', audio: '' }],
+      playedAudienceIds: [audienceId]
+    });
   });
 
   afterEach(() => {

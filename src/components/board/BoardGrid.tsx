@@ -1,6 +1,7 @@
 import React from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import type { Question } from '../../types/game';
+import { Button } from '../ui';
 
 // Cute column pastel accent colors
 const COLUMN_ACCENTS = [
@@ -17,14 +18,27 @@ interface BoardGridProps {
 }
 
 export const BoardGrid: React.FC<BoardGridProps> = ({ readOnly = false }) => {
-  const { categories, playedCellIds, openQuestion } = useGameStore();
+  const { categories, playedCellIds, openQuestion, setActiveView } = useGameStore();
 
   const activeCategories = categories.filter(c => c.questions.length > 0);
   if (activeCategories.length === 0) {
     return (
-      <div className="vn-panel" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-sub)' }}>
-        <h3 className="font-display" style={{ fontSize: '1.4rem' }}>Belum ada soal pada papan permainan.</h3>
-        <p style={{ marginTop: '8px' }}>Silakan tambahkan kategori dan pertanyaan melalui menu Admin.</p>
+      <div className="panel" style={{ padding: '40px 28px', textAlign: 'center', color: 'var(--text-sub)' }}>
+        <p style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <span>Belom ada pertanyaan dan kategori. Buat pertanyaan dulu di</span>
+          {readOnly ? (
+            <strong>Admin</strong>
+          ) : (
+            <Button
+              variant="rose"
+              size="sm"
+              onClick={() => setActiveView('admin')}
+              title="Buka halaman Admin untuk membuat kategori & pertanyaan"
+            >
+              sini
+            </Button>
+          )}
+        </p>
       </div>
     );
   }
@@ -46,7 +60,7 @@ export const BoardGrid: React.FC<BoardGridProps> = ({ readOnly = false }) => {
           <div 
             key={cat.id || cat.category} 
             className="category-header-cell"
-            style={{ borderTop: `4px solid ${accent}` }}
+            style={{ boxShadow: `inset 0 4px 0 ${accent}, 0 4px 14px rgba(66, 50, 41, 0.04)` }}
           >
             {cat.category}
           </div>

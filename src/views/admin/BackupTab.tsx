@@ -58,15 +58,20 @@ export const BackupTab: React.FC = () => {
     const uris = new Set<string>();
     categories.forEach(category => category.questions.forEach(question => {
       if (isIdbUri(question.audio)) uris.add(question.audio);
+      if (question.video && isIdbUri(question.video)) uris.add(question.video);
     }));
     tiebreakers.forEach(item => {
       if (isIdbUri(item.question.audio)) uris.add(item.question.audio);
+      if (item.question.video && isIdbUri(item.question.video)) uris.add(item.question.video);
     });
     audienceQuestions.forEach(item => {
       if (isIdbUri(item.audio)) uris.add(item.audio);
+      if (item.video && isIdbUri(item.video)) uris.add(item.video);
     });
     if (settings.mascotImage && isIdbUri(settings.mascotImage)) uris.add(settings.mascotImage);
     if (settings.logoPath && isIdbUri(settings.logoPath)) uris.add(settings.logoPath);
+    if (settings.customHeadingFontUri && isIdbUri(settings.customHeadingFontUri)) uris.add(settings.customHeadingFontUri);
+    if (settings.customBodyFontUri && isIdbUri(settings.customBodyFontUri)) uris.add(settings.customBodyFontUri);
 
     const mediaBundle: Record<string, { name: string; mimeType: string; dataUrl: string }> = {};
     for (const uri of uris) {
@@ -144,12 +149,12 @@ export const BackupTab: React.FC = () => {
   };
 
   return (
-    <div className="vn-panel" style={{ padding: '24px', width: '100%' }}>
+    <div className="panel" style={{ padding: '24px', width: '100%' }}>
       <h3 className="font-display" style={{ fontSize: '1.3rem', marginBottom: '8px' }}>Backup & Pemulihan Data</h3>
       <p style={{ color: 'var(--text-sub)', marginBottom: '24px' }}>Unduh atau pulihkan soal, pengaturan, dan media yang tersimpan.</p>
       <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
         <Button variant="primary" icon={<Download size={18} />} onClick={exportBackup}>Ekspor Backup JSON</Button>
-        <label className="vn-btn vn-btn-secondary" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+        <label className="btn btn-secondary" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
           <Upload size={18} />
           <span>Impor File JSON</span>
           <input type="file" accept=".json" style={{ display: 'none' }} onChange={importBackup} />

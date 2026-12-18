@@ -21,12 +21,12 @@ export const TiebreakerModal: React.FC = () => {
 
   return (
     <div className="modal-overlay">
-      <div className="vn-modal-dialogue">
+      <div className="modal-dialog">
         <Button
           variant="ghost"
           isIconOnly
           size="sm"
-          className="vn-modal-close-btn"
+          className="modal-close-btn"
           onClick={closeTiebreakerModal}
           title="Tutup"
           icon={<X size={16} />}
@@ -48,7 +48,7 @@ export const TiebreakerModal: React.FC = () => {
             {tiedTeams.map(t => (
               <div 
                 key={t.id} 
-                className="vn-panel-card"
+                className="panel-card"
                 style={{ padding: '8px 16px', borderLeft: `6px solid ${t.color}`, fontWeight: 700 }}
               >
                 {t.name} ({t.score} PTS)
@@ -67,7 +67,7 @@ export const TiebreakerModal: React.FC = () => {
             return (
               <div
                 key={idx}
-                className="vn-panel-card"
+                className="panel-card"
                 style={{
                   padding: '16px 20px',
                   display: 'flex',

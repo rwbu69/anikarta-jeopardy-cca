@@ -1,16 +1,25 @@
 {
-  "name": "anikarta-jeopardy",
+  "name": "anisong-jeopardy",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "tauri dev",
+    "dev:vite": "vite",
+    "dev:browser": "vite --open",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
-    "preview": "vite preview"
+    "check": "npm run lint && npm test && npm run build",
+    "preview": "vite preview",
+    "tauri": "tauri"
   },
   "dependencies": {
+    "@fontsource/dm-mono": "^5.3.1",
+    "@fontsource/fredoka": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "@tauri-apps/api": "^2.13.0",
     "canvas-confetti": "^1.9.4",
     "dexie": "^4.4.6",
     "lucide-react": "^1.60.0",
@@ -19,6 +28,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
     "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",

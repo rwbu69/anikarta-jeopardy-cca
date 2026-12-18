@@ -15,12 +15,12 @@ export const SfxSettings: React.FC = () => {
   };
 
   return (
-    <div className="vn-panel" style={{ padding: '24px' }}>
+    <div className="panel" style={{ padding: '24px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
         <Music size={22} color="var(--color-accent-rose)" />
         <h3 className="font-display" style={{ fontSize: '1.3rem' }}>Efek Suara (SFX)</h3>
       </div>
-      <div className="vn-panel-card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
+      <div className="panel-card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800 }}>
           {settings.sfxEnabled ? <Volume2 size={20} color="var(--color-success)" /> : <VolumeX size={20} />}
           <span>{settings.sfxEnabled ? 'SFX aktif' : 'SFX nonaktif'}</span>
@@ -47,7 +47,7 @@ export const SfxSettings: React.FC = () => {
             <button
               key={profile.id}
               type="button"
-              className="vn-panel-card"
+              className="panel-card"
               style={{ padding: '14px 18px', textAlign: 'left', cursor: 'pointer', border: settings.sfxProfile === profile.id ? '2px solid var(--color-accent-rose)' : '2px solid var(--border-warm)' }}
               onClick={() => updateSettings({ sfxProfile: profile.id as 'arcade' | 'gameshow' | 'minimal' })}
             >

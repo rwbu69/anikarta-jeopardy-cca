@@ -47,12 +47,12 @@ export const LeaderboardModal: React.FC = () => {
 
   return (
     <div className="modal-overlay">
-      <div className="vn-modal-dialogue" style={{ textAlign: 'center' }}>
+      <div className="modal-dialog" style={{ textAlign: 'center' }}>
         <Button
           variant="secondary"
           isIconOnly
           size="sm"
-          className="vn-modal-close-btn"
+          className="modal-close-btn"
           onClick={closeLeaderboard}
           aria-label="Tutup"
           icon={<X size={16} />}
@@ -80,7 +80,7 @@ export const LeaderboardModal: React.FC = () => {
             return (
               <div
                 key={team.id}
-                className="vn-panel-card"
+                className="panel-card"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -128,7 +128,7 @@ export const LeaderboardModal: React.FC = () => {
             onClick={() => setConfirmReset(true)}
           >
             <RotateCcw size={16} />
-            <span>Mulai Ulang Papan</span>
+            <span>Reset Game</span>
           </Button>
 
           <Button variant="primary" onClick={closeLeaderboard}>
@@ -137,9 +137,9 @@ export const LeaderboardModal: React.FC = () => {
         </div>
         <ConfirmationDialog
           open={confirmReset}
-          title="Mulai ulang papan?"
-          description="Skor dan status semua soal akan dikembalikan ke awal."
-          confirmLabel="Mulai Ulang"
+          title="Reset Game?"
+          description="Skor semua tim, status soal di papan utama, tie-breaker, dan timer akan dikembalikan ke awal."
+          confirmLabel="Reset Game"
           onCancel={() => setConfirmReset(false)}
           onConfirm={() => {
             resetProgress();

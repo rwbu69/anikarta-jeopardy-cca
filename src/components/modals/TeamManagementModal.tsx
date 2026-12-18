@@ -64,7 +64,7 @@ export const TeamManagementModal: React.FC<TeamManagementModalProps> = ({ onClos
     <>
       <div className="modal-overlay">
         <div
-          className="vn-modal-dialogue"
+          className="modal-dialog"
           style={{
             maxWidth: 'var(--modal-max-md)',
             maxHeight: '90vh',
@@ -77,7 +77,7 @@ export const TeamManagementModal: React.FC<TeamManagementModalProps> = ({ onClos
             variant="ghost"
             isIconOnly
             size="sm"
-            className="vn-modal-close-btn"
+            className="modal-close-btn"
             onClick={onClose}
             aria-label="Tutup pengaturan tim"
             icon={<X size={16} />}
@@ -90,7 +90,7 @@ export const TeamManagementModal: React.FC<TeamManagementModalProps> = ({ onClos
           <form onSubmit={handleSave}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: 'calc(90vh - 290px)', minHeight: 0, overflowY: 'auto', marginBottom: '16px' }}>
               {teamConfigs.map((team, index) => (
-                <div key={team.id} className="vn-panel-card" style={{ padding: '12px 14px' }}>
+                <div key={team.id} className="panel-card" style={{ padding: '12px 14px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                     <strong style={{ color: 'var(--text-sub)' }}>TIM {index + 1} · {teams.find(item => item.id === team.id)?.score ?? 0} poin</strong>
                     <Button

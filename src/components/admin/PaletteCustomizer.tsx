@@ -67,7 +67,7 @@ export const PaletteCustomizer: React.FC<PaletteCustomizerProps> = ({
   };
 
   return (
-    <div className="vn-panel" style={{ padding: '24px' }}>
+    <div className="panel" style={{ padding: '24px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
         <Palette size={20} color="var(--color-accent-rose)" />
         <h3
@@ -86,7 +86,7 @@ export const PaletteCustomizer: React.FC<PaletteCustomizerProps> = ({
           return (
             <div
               key={pal.id}
-              className="vn-panel-card"
+              className="panel-card"
               style={{
                 padding: '12px 14px',
                 border: isActive ? '2px solid var(--color-accent-rose)' : '1.5px solid var(--border-pastel)',

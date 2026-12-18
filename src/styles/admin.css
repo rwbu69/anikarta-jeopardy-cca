@@ -1,0 +1,108 @@
+/* ==========================================================================
+   Panels, Form Controls, Media Dropzone, Mascot & Scrollbars
+   ========================================================================== */
+
+.panel {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-pastel);
+  border-radius: var(--border-radius);
+  box-shadow: 0 6px 24px rgba(66, 50, 41, 0.04);
+}
+
+.panel-card {
+  background: var(--bg-card-soft);
+  border: 1.5px solid var(--border-pastel);
+  border-radius: var(--border-radius-sm);
+}
+
+/* Form Inputs & Labels */
+.form-input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border-pastel);
+  border-radius: 10px;
+  background: #FFFFFF;
+  font-size: 0.95rem;
+  color: var(--text-main);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.form-input:focus {
+  border-color: var(--color-accent-rose);
+  box-shadow: 0 0 0 3px rgba(229, 122, 147, 0.15);
+}
+
+.form-label {
+  display: block;
+  font-weight: 700;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-sub);
+  margin-bottom: 6px;
+}
+
+/* Media Dropzone (Audio & Video Upload) */
+.media-dropzone {
+  border: 2px dashed var(--border-pastel);
+  border-radius: var(--border-radius-sm);
+  background: var(--bg-card-soft);
+  padding: 18px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.media-dropzone:hover,
+.media-dropzone.dragging {
+  border-color: var(--color-accent-rose);
+  background: var(--color-accent-rose-soft);
+}
+
+/* Mascot Animations & Speech Bubble */
+@keyframes mascotFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+.mascot-avatar {
+  transition: opacity 0.15s ease;
+}
+
+.mascot-speech-bubble::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+  width: 14px;
+  height: 14px;
+  background: #FFFFFF;
+  border-left: 1.5px solid var(--border-pastel);
+  border-bottom: 1.5px solid var(--border-pastel);
+}
+
+/* Subtle Thin Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(66, 50, 41, 0.18) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(66, 50, 41, 0.18);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(66, 50, 41, 0.32);
+}

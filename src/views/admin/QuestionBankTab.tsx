@@ -33,7 +33,7 @@ export const QuestionBankTab: React.FC = () => {
         points,
         title: '',
         artist: '',
-        audio: 'audio/'
+        audio: ''
       }))
     }]);
     setNewCategoryName('');
@@ -63,7 +63,7 @@ export const QuestionBankTab: React.FC = () => {
 
   return (
     <div style={{ width: '100%' }}>
-      <form onSubmit={addCategory} className="vn-panel-card" style={{ padding: '16px 20px', marginBottom: '28px', display: 'flex', gap: '12px', alignItems: 'center' }}>
+      <form onSubmit={addCategory} className="panel-card" style={{ padding: '16px 20px', marginBottom: '28px', display: 'flex', gap: '12px', alignItems: 'center' }}>
         <input
           type="text"
           className="form-input"
@@ -77,7 +77,7 @@ export const QuestionBankTab: React.FC = () => {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
         {categories.map((category, catIndex) => (
-          <div key={category.id || catIndex} className="vn-panel" style={{ padding: '20px' }}>
+          <div key={category.id || catIndex} className="panel" style={{ padding: '20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               {renamingCategoryId === category.id ? (
                 <form onSubmit={event => saveCategoryName(event, catIndex)} style={{ display: 'flex', gap: '8px', flex: 1, marginRight: '12px' }}>
@@ -129,7 +129,7 @@ export const QuestionBankTab: React.FC = () => {
                       points: (category.questions.length + 1) * 100,
                       title: '',
                       artist: '',
-                      audio: 'audio/'
+                      audio: ''
                     }
                   })}
                 >
@@ -147,10 +147,24 @@ export const QuestionBankTab: React.FC = () => {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {category.questions.map((question, qIndex) => (
-                <div key={question.id || qIndex} className="vn-panel-card" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                <div key={question.id || qIndex} className="panel-card" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1 }}>
                     <span className="font-mono" style={{ fontWeight: 800, color: 'var(--color-accent-rose)', minWidth: '70px' }}>{question.points} PTS</span>
                     <div>
+                      {question.animeTitle && (
+                        <span style={{
+                          display: 'inline-block',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          color: 'var(--color-accent-rose)',
+                          background: 'var(--color-accent-rose-soft)',
+                          padding: '2px 8px',
+                          borderRadius: '6px',
+                          marginRight: '8px'
+                        }}>
+                          {question.animeTitle}
+                        </span>
+                      )}
                       <strong>{question.title || '(Belum ada judul)'}</strong>
                       <span style={{ color: 'var(--text-sub)', marginLeft: '8px' }}>{question.artist || '(Belum ada artis)'}</span>
                     </div>

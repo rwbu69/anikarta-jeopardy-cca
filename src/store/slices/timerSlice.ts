@@ -6,7 +6,7 @@ import type { GameState, TimerActions } from '../gameStoreTypes';
 
 export const createTimerSlice: StateCreator<GameState, [], [], TimerActions> = (set, get) => ({
   startTimer: () => {
-    set({ isTimerRunning: true, timerOwnerTabId: tabId });
+    set({ isTimerRunning: true, hasTimerStarted: true, timerOwnerTabId: tabId });
     broadcastSync('TIMER_ACTION', { action: 'start', ownerTabId: tabId });
     appendActivityLog('timer.started', { remainingSeconds: get().timerRemaining });
   },
@@ -22,12 +22,16 @@ export const createTimerSlice: StateCreator<GameState, [], [], TimerActions> = (
 
   resetTimer: (newDuration) => {
     const duration = newDuration ?? get().settings.timerDuration ?? 20;
-    set({
+    set(state => ({
       timerRemaining: duration,
       timerDuration: duration,
       isTimerRunning: false,
-      timerOwnerTabId: null
-    });
+      hasTimerStarted: false,
+      timerOwnerTabId: null,
+      activeQuestion: state.activeQuestion
+        ? { ...state.activeQuestion, isExpired: false }
+        : null
+    }));
     broadcastSync('TIMER_ACTION', { action: 'reset', duration });
     appendActivityLog('timer.reset', { durationSeconds: duration });
   },
@@ -40,10 +44,17 @@ export const createTimerSlice: StateCreator<GameState, [], [], TimerActions> = (
 
     if (timerRemaining <= 1) {
       if (soundMode !== 'off') sound.playTimeUp();
-      set({ timerRemaining: 0, isTimerRunning: false });
+      set(state => ({
+        timerRemaining: 0,
+        isTimerRunning: false,
+        activeQuestion: state.activeQuestion && !state.activeQuestion.isRevealed
+          ? { ...state.activeQuestion, isExpired: true }
+          : state.activeQuestion
+      }));
       broadcastSync('TIMER_SYNC', {
         timerRemaining: 0,
         isTimerRunning: false,
+        expired: true,
         ownerTabId: tabId,
         soundEvent: soundMode !== 'off' ? 'timeUp' : undefined
       });
