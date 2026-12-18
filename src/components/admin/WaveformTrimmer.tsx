@@ -1,12 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import WaveSurfer from 'wavesurfer.js';
+import RegionsPlugin, { type Region } from 'wavesurfer.js/dist/plugins/regions.esm.js';
 import { Pause, Play, Scissors } from 'lucide-react';
 import { Button } from '../ui';
-import {
-  clampSnippetRange,
-  extractAudioPeaks,
-  MAX_SNIPPET_SECONDS
-} from '../../lib/waveform';
-import { drawWaveformCanvas } from '../../lib/waveformCanvas';
+import { clampSnippetRange, MAX_SNIPPET_SECONDS } from '../../lib/waveform';
 
 interface WaveformTrimmerProps {
   mediaUrl: string;
@@ -16,10 +13,12 @@ interface WaveformTrimmerProps {
   onChange: (snippetStart: number, snippetDuration: number) => void;
 }
 
-type DragMode = 'start' | 'end' | 'window' | null;
+const FALLBACK_PEAKS = Array.from({ length: 120 }, (_, i) =>
+  0.22 + 0.14 * Math.abs(Math.sin(i * 0.35))
+);
 
 function formatTime(sec: number): string {
-  if (!Number.isFinite(sec) || sec < 0) return '0:00';
+  if (!Number.isFinite(sec) || sec < 0) return '0:00.0';
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
   const tenths = Math.floor((sec % 1) * 10);
@@ -33,61 +32,136 @@ export const WaveformTrimmer: React.FC<WaveformTrimmerProps> = ({
   snippetDuration,
   onChange
 }) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const mediaRef = useRef<HTMLAudioElement | HTMLVideoElement | null>(null);
+  const wsRef = useRef<WaveSurfer | null>(null);
+  const regionRef = useRef<Region | null>(null);
+  const onChangeRef = useRef(onChange);
+  const latestRangeRef = useRef({ snippetStart, snippetDuration });
 
-  const [peaks, setPeaks] = useState<number[]>([]);
   const [duration, setDuration] = useState<number>(0);
-  const [isDecoding, setIsDecoding] = useState<boolean>(false);
-  const [decodeFailed, setDecodeFailed] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [playhead, setPlayhead] = useState<number>(snippetStart);
 
-  const dragRef = useRef<{
-    mode: DragMode;
-    originX: number;
-    originStart: number;
-    originEnd: number;
-  }>({ mode: null, originX: 0, originStart: 0, originEnd: 0 });
-
-  // Decode waveform peaks when mediaUrl changes
   useEffect(() => {
-    let active = true;
-    if (!mediaUrl) return;
+    onChangeRef.current = onChange;
+    latestRangeRef.current = { snippetStart, snippetDuration };
+  }, [onChange, snippetStart, snippetDuration]);
 
-    setIsDecoding(true);
-    setDecodeFailed(false);
-    setIsPlaying(false);
+  useEffect(() => {
+    const container = containerRef.current;
+    const mediaEl = mediaRef.current;
+    if (!container || !mediaEl || !mediaUrl) return;
 
-    extractAudioPeaks(mediaUrl, 140)
-      .then((res) => {
-        if (!active) return;
-        setPeaks(res.peaks);
-        setDuration(res.duration);
-        setIsDecoding(false);
+    let destroyed = false;
+    let fallbackLoaded = false;
 
-        const initialEnd = snippetDuration
-          ? snippetStart + snippetDuration
-          : Math.min(res.duration, snippetStart + MAX_SNIPPET_SECONDS);
-        const clamped = clampSnippetRange(snippetStart, initialEnd, res.duration, 'end');
-        if (snippetDuration === undefined || clamped.duration > MAX_SNIPPET_SECONDS) {
-          onChange(clamped.start, clamped.duration);
-        }
-      })
-      .catch(() => {
-        if (!active) return;
-        setDecodeFailed(true);
-        setPeaks([]);
-        setIsDecoding(false);
+    const regions = RegionsPlugin.create();
+    const ws = WaveSurfer.create({
+      container,
+      media: mediaEl,
+      height: 64,
+      waveColor: '#DFC7BE',
+      progressColor: '#E57A93',
+      cursorColor: '#423229',
+      cursorWidth: 2,
+      barWidth: 2,
+      barGap: 2,
+      barRadius: 2,
+      normalize: true,
+      plugins: [regions]
+    });
+
+    wsRef.current = ws;
+
+    const syncRegion = (totalDur: number) => {
+      if (destroyed || !Number.isFinite(totalDur) || totalDur <= 0) return;
+      setDuration(totalDur);
+      setIsLoading(false);
+
+      const { snippetStart: rawStart, snippetDuration: rawDur } = latestRangeRef.current;
+      const initialEnd = rawDur !== undefined
+        ? rawStart + rawDur
+        : Math.min(totalDur, rawStart + MAX_SNIPPET_SECONDS);
+      const clamped = clampSnippetRange(rawStart, initialEnd, totalDur, 'end');
+
+      regions.clearRegions();
+      const region = regions.addRegion({
+        start: clamped.start,
+        end: clamped.end,
+        color: 'rgba(229, 122, 147, 0.24)',
+        drag: true,
+        resize: true
       });
+      regionRef.current = region;
+
+      if (rawDur === undefined || clamped.duration > MAX_SNIPPET_SECONDS || clamped.end > totalDur) {
+        onChangeRef.current(clamped.start, clamped.duration);
+      }
+
+      region.on('update-end', () => {
+        const next = clampSnippetRange(region.start, region.end, totalDur, 'end');
+        if (Math.abs(next.start - region.start) > 0.05 || Math.abs(next.end - region.end) > 0.05) {
+          region.setOptions({ start: next.start, end: next.end });
+        }
+        onChangeRef.current(next.start, next.duration);
+      });
+    };
+
+    const loadWithFallbackPeaks = () => {
+      if (destroyed || fallbackLoaded) return;
+      const mediaDur = mediaEl.duration;
+      if (!Number.isFinite(mediaDur) || mediaDur <= 0) return;
+      fallbackLoaded = true;
+      void ws.load(mediaUrl, [FALLBACK_PEAKS], mediaDur).catch(() => {});
+    };
+
+    ws.on('ready', (dur) => {
+      syncRegion(dur);
+    });
+
+    ws.on('error', () => {
+      if (Number.isFinite(mediaEl.duration) && mediaEl.duration > 0) {
+        loadWithFallbackPeaks();
+      } else {
+        mediaEl.addEventListener('loadedmetadata', loadWithFallbackPeaks, { once: true });
+      }
+    });
+
+    ws.on('play', () => {
+      if (!destroyed) setIsPlaying(true);
+    });
+
+    ws.on('pause', () => {
+      if (!destroyed) setIsPlaying(false);
+    });
+
+    ws.on('finish', () => {
+      if (!destroyed) setIsPlaying(false);
+    });
+
+    ws.on('timeupdate', (currentTime) => {
+      const region = regionRef.current;
+      if (!region || !ws.isPlaying()) return;
+      if (currentTime >= region.end) {
+        ws.pause();
+        mediaEl.currentTime = region.start;
+      }
+    });
 
     return () => {
-      active = false;
+      destroyed = true;
+      mediaEl.removeEventListener('loadedmetadata', loadWithFallbackPeaks);
+      regionRef.current = null;
+      wsRef.current = null;
+      ws.destroy();
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mediaUrl]);
+  }, [mediaUrl, isVideo]);
 
-  const effectiveDuration = duration > 0 ? duration : Math.max(30, (snippetStart || 0) + (snippetDuration || MAX_SNIPPET_SECONDS));
+  const effectiveDuration = duration > 0
+    ? duration
+    : Math.max(30, (snippetStart || 0) + (snippetDuration || MAX_SNIPPET_SECONDS));
+
   const clampedRange = clampSnippetRange(
     snippetStart || 0,
     (snippetStart || 0) + (snippetDuration ?? Math.min(MAX_SNIPPET_SECONDS, effectiveDuration)),
@@ -95,112 +169,24 @@ export const WaveformTrimmer: React.FC<WaveformTrimmerProps> = ({
     'end'
   );
 
-  // Draw waveform + selection window + handles onto canvas
-  const draw = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    drawWaveformCanvas({
-      canvas,
-      peaks,
-      duration: effectiveDuration,
-      startSec: clampedRange.start,
-      endSec: clampedRange.end,
-      playheadSec: playhead
-    });
-  }, [peaks, effectiveDuration, clampedRange.start, clampedRange.end, playhead]);
-
   useEffect(() => {
-    draw();
-  }, [draw]);
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas || effectiveDuration <= 0) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const startX = (clampedRange.start / effectiveDuration) * rect.width;
-    const endX = (clampedRange.end / effectiveDuration) * rect.width;
-
-    let mode: DragMode = null;
-    if (Math.abs(x - startX) <= 12) {
-      mode = 'start';
-    } else if (Math.abs(x - endX) <= 12) {
-      mode = 'end';
-    } else if (x > startX && x < endX) {
-      mode = 'window';
-    } else {
-      // Click outside: jump window start near click
-      const clickedSec = (x / rect.width) * effectiveDuration;
-      const next = clampSnippetRange(clickedSec, clickedSec + clampedRange.duration, effectiveDuration, 'window');
-      onChange(next.start, next.duration);
-      setPlayhead(next.start);
-      return;
+    const region = regionRef.current;
+    if (!region) return;
+    if (Math.abs(region.start - clampedRange.start) > 0.05 || Math.abs(region.end - clampedRange.end) > 0.05) {
+      region.setOptions({ start: clampedRange.start, end: clampedRange.end });
     }
-
-    dragRef.current = {
-      mode,
-      originX: x,
-      originStart: clampedRange.start,
-      originEnd: clampedRange.end
-    };
-    canvas.setPointerCapture(e.pointerId);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const drag = dragRef.current;
-    const canvas = canvasRef.current;
-    if (!drag.mode || !canvas || effectiveDuration <= 0) return;
-
-    const rect = canvas.getBoundingClientRect();
-    const deltaX = (e.clientX - rect.left) - drag.originX;
-    const deltaSec = (deltaX / rect.width) * effectiveDuration;
-
-    if (drag.mode === 'start') {
-      const next = clampSnippetRange(drag.originStart + deltaSec, drag.originEnd, effectiveDuration, 'start');
-      onChange(next.start, next.duration);
-      setPlayhead(next.start);
-    } else if (drag.mode === 'end') {
-      const next = clampSnippetRange(drag.originStart, drag.originEnd + deltaSec, effectiveDuration, 'end');
-      onChange(next.start, next.duration);
-    } else if (drag.mode === 'window') {
-      const span = drag.originEnd - drag.originStart;
-      const next = clampSnippetRange(drag.originStart + deltaSec, drag.originStart + deltaSec + span, effectiveDuration, 'window');
-      onChange(next.start, next.duration);
-      setPlayhead(next.start);
-    }
-  };
-
-  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (dragRef.current.mode && canvasRef.current) {
-      canvasRef.current.releasePointerCapture(e.pointerId);
-    }
-    dragRef.current.mode = null;
-  };
+  }, [clampedRange.start, clampedRange.end]);
 
   const togglePreview = () => {
+    const ws = wsRef.current;
     const el = mediaRef.current;
-    if (!el) return;
-    if (isPlaying) {
-      el.pause();
-      setIsPlaying(false);
-    } else {
-      el.currentTime = clampedRange.start;
-      setPlayhead(clampedRange.start);
-      el.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+    if (!ws || !el) return;
+    if (ws.isPlaying()) {
+      ws.pause();
+      return;
     }
-  };
-
-  const handleTimeUpdate = () => {
-    const el = mediaRef.current;
-    if (!el) return;
-    const curr = el.currentTime;
-    setPlayhead(curr);
-    if (curr >= clampedRange.end) {
-      el.pause();
-      el.currentTime = clampedRange.start;
-      setIsPlaying(false);
-      setPlayhead(clampedRange.start);
-    }
+    el.currentTime = clampedRange.start;
+    void ws.play();
   };
 
   return (
@@ -208,112 +194,97 @@ export const WaveformTrimmer: React.FC<WaveformTrimmerProps> = ({
       style={{
         background: 'var(--bg-card-soft)',
         border: '1.5px solid var(--border-pastel)',
-        borderRadius: 'var(--border-radius-sm)',
-        padding: '12px'
+        borderRadius: '12px',
+        padding: '12px 14px'
       }}
     >
       {isVideo ? (
         <video
           ref={mediaRef as React.RefObject<HTMLVideoElement>}
           src={mediaUrl}
+          preload="metadata"
+          playsInline
           style={{ display: 'none' }}
-          onLoadedMetadata={() => {
-            if (duration === 0 && mediaRef.current && Number.isFinite(mediaRef.current.duration)) {
-              setDuration(mediaRef.current.duration);
-            }
-          }}
-          onTimeUpdate={handleTimeUpdate}
-          onEnded={() => setIsPlaying(false)}
         />
       ) : (
         <audio
           ref={mediaRef as React.RefObject<HTMLAudioElement>}
           src={mediaUrl}
-          onLoadedMetadata={() => {
-            if (duration === 0 && mediaRef.current && Number.isFinite(mediaRef.current.duration)) {
-              setDuration(mediaRef.current.duration);
-            }
-          }}
-          onTimeUpdate={handleTimeUpdate}
-          onEnded={() => setIsPlaying(false)}
+          preload="metadata"
         />
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-main)' }}>
           <Scissors size={14} color="var(--color-accent-rose)" />
           <span>Potong Cuplikan</span>
           <span style={{ color: 'var(--text-sub)', fontWeight: 600 }}>
-            (Maks {MAX_SNIPPET_SECONDS}d)
+            • Maks {MAX_SNIPPET_SECONDS}d
           </span>
         </div>
 
-        {!decodeFailed && (
-          <Button type="button" variant={isPlaying ? 'primary' : 'secondary'} size="sm" onClick={togglePreview}>
-            {isPlaying ? <Pause size={13} /> : <Play size={13} />}
-            <span>{isPlaying ? 'Stop' : 'Preview'}</span>
-          </Button>
+        <Button type="button" variant={isPlaying ? 'primary' : 'secondary'} size="sm" onClick={togglePreview}>
+          {isPlaying ? <Pause size={13} /> : <Play size={13} />}
+          <span>{isPlaying ? 'Stop' : 'Preview'}</span>
+        </Button>
+      </div>
+
+      <div
+        style={{
+          position: 'relative',
+          minHeight: '64px',
+          background: '#FFFFFF',
+          borderRadius: '8px',
+          border: '1px solid var(--border-pastel)',
+          overflow: 'hidden',
+          padding: '2px 0'
+        }}
+      >
+        <div ref={containerRef} />
+        {isLoading && (
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.85)', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-sub)' }}>
+            Memuat waveform...
+          </div>
         )}
       </div>
 
-      {decodeFailed ? (
-        <div style={{ padding: '12px', background: '#FFFFFF', borderRadius: '8px', border: '1px dashed var(--border-pastel)', fontSize: '0.8rem', color: 'var(--text-sub)', textAlign: 'center' }}>
-          File media belum tersedia atau gagal dimuat. Kamu tetap bisa atur waktu mulai dan durasi di bawah.
-        </div>
-      ) : (
-        <div style={{ position: 'relative', height: '64px', background: '#FFFFFF', borderRadius: '8px', border: '1px solid var(--border-pastel)', overflow: 'hidden' }}>
-          <canvas
-            ref={canvasRef}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            style={{ width: '100%', height: '100%', display: 'block', cursor: 'ew-resize', touchAction: 'none' }}
-            title="Geser handle kiri/kanan untuk potong, atau geser area tengah untuk pindah posisi"
-          />
-          {isDecoding && (
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.8)', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-sub)' }}>
-              Memuat waveform...
-            </div>
-          )}
-        </div>
-      )}
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', gap: '12px', fontSize: '0.78rem', color: 'var(--text-sub)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}>
+            <span>Mulai (d)</span>
+            <input
+              type="number"
+              min={0}
+              step={0.5}
+              className="form-input"
+              style={{ width: '72px', padding: '4px 8px', fontSize: '0.82rem', borderRadius: '8px' }}
+              value={Number(clampedRange.start.toFixed(1))}
+              onChange={(e) => {
+                const nextStart = Math.max(0, Number(e.target.value) || 0);
+                const next = clampSnippetRange(nextStart, nextStart + clampedRange.duration, effectiveDuration, 'window');
+                onChange(next.start, next.duration);
+              }}
+            />
+          </label>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', gap: '10px', fontSize: '0.78rem', color: 'var(--text-sub)' }}>
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}>
-          <span>Mulai (d)</span>
-          <input
-            type="number"
-            min={0}
-            step={0.5}
-            className="form-input"
-            style={{ width: '74px', padding: '4px 8px', fontSize: '0.82rem', borderRadius: '8px' }}
-            value={Number(clampedRange.start.toFixed(1))}
-            onChange={(e) => {
-              const nextStart = Math.max(0, Number(e.target.value) || 0);
-              const next = clampSnippetRange(nextStart, nextStart + clampedRange.duration, effectiveDuration, 'window');
-              onChange(next.start, next.duration);
-              setPlayhead(next.start);
-            }}
-          />
-        </label>
-
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}>
-          <span>Durasi (maks {MAX_SNIPPET_SECONDS}d)</span>
-          <input
-            type="number"
-            min={1}
-            max={MAX_SNIPPET_SECONDS}
-            step={0.5}
-            className="form-input"
-            style={{ width: '74px', padding: '4px 8px', fontSize: '0.82rem', borderRadius: '8px' }}
-            value={Number(clampedRange.duration.toFixed(1))}
-            onChange={(e) => {
-              const nextDur = Math.min(MAX_SNIPPET_SECONDS, Math.max(1, Number(e.target.value) || 1));
-              const next = clampSnippetRange(clampedRange.start, clampedRange.start + nextDur, effectiveDuration, 'end');
-              onChange(next.start, next.duration);
-            }}
-          />
-        </label>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}>
+            <span>Durasi</span>
+            <input
+              type="number"
+              min={1}
+              max={MAX_SNIPPET_SECONDS}
+              step={0.5}
+              className="form-input"
+              style={{ width: '72px', padding: '4px 8px', fontSize: '0.82rem', borderRadius: '8px' }}
+              value={Number(clampedRange.duration.toFixed(1))}
+              onChange={(e) => {
+                const nextDur = Math.min(MAX_SNIPPET_SECONDS, Math.max(1, Number(e.target.value) || 1));
+                const next = clampSnippetRange(clampedRange.start, clampedRange.start + nextDur, effectiveDuration, 'end');
+                onChange(next.start, next.duration);
+              }}
+            />
+          </label>
+        </div>
 
         <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>
           {formatTime(clampedRange.start)} – {formatTime(clampedRange.end)}

@@ -82,9 +82,9 @@ export const MediaDropzone: React.FC<MediaDropzoneProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-        <label className="form-label" style={{ marginBottom: 0 }}>{label}</label>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', gap: '8px', minHeight: '20px' }}>
+        <label className="form-label" style={{ marginBottom: 0, whiteSpace: 'nowrap' }}>{label}</label>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexShrink: 0 }}>
           {allowClear && value && (
             <button
               type="button"

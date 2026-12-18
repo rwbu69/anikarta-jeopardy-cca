@@ -98,7 +98,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
               compact
               hidePreview
               allowClear
-              label="Audio (.mp3, .wav, .ogg, .m4a)"
+              label="Audio"
               value={question.audio}
               onChange={(audio) => onChange({ ...question, audio })}
             />
@@ -107,7 +107,7 @@ export const QuestionEditorModal: React.FC<QuestionEditorModalProps> = ({
               acceptVideo
               hidePreview
               allowClear
-              label="Video Opsional (.webm, .mp4)"
+              label="Video (Opsional)"
               value={question.video || ''}
               onChange={(video) => onChange({ ...question, video: video || undefined })}
             />
